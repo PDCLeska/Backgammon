@@ -49,10 +49,15 @@ Both computers' work is merged on GitHub (`main`, merge commit `1ba6ec2`): the l
   plate's front-left corner; 200 x 46 left behind it. `check`: ALL OK.
 - Files (`export/opener/`): `opener_on_plate.dxf` (layers `engrave`, `bevel_0.6` .. `bevel_2.4`, `hole`, `outline`;
   `plate` for reference only), `opener_on_plate.png`, `opener_detail.png` (close-ups), `opener.step / .stl`.
-- **Paths (Makera Studio 2D, plan, not tried):** 1 `engrave` 2D Pocket, O-flute metal 1 x 3, 0 -> 0.3, step 0.1
-  (the bit reaches 96%); 2-5 `bevel_0.6` .. `bevel_2.4` 2D Pocket each, same bit, 0 -> its depth, step 0.1-0.15;
-  6 `hole` 2D Contour inside, 3.175 metal, 0 -> 3.1, step 0.3; 7 `outline` 2D Contour outside, 4 tabs, 3.175,
-  0 -> 3.1, step 0.3. Time ~1-1.25 h.
+- **Paths (Makera Studio 2D, plan, not tried).** Feeds from Makera's Carvera Air brass table (2026-12-02 research):
+  2-2.5 mm end mills 12000 RPM, feed 300 mm/min, plunge 100, **depth per pass 0.1**; 1 mm end mill 0.05 per pass.
+  (The 3.175 isn't in the table: start at the same 300 / 100 / 0.1. The 0.3 per pass written here before was too deep.)
+  1 `engrave` 2D Pocket, 1 mm, 0 -> 0.3, step 0.05; 2-5 `bevel_*` 2D Pocket, 1 mm, step 0.05; 6 `hole` 2D Contour
+  inside, 3.175, 0 -> 3.1, step 0.1; 7 `outline` 2D Contour outside, 4 tabs, 3.175, 0 -> 3.1, step 0.1.
+  Time ~2 h (the cuts: ~0.5 m x 31 passes at 300 mm/min ~ 55 min).
+- Research (2026-12-02): flat openers with no bend are sold in 1/8" (3.2 mm) stainless, so a flat 2D lip works.
+  Brass is soft: brass openers often have a steel face on the lip; ours will wear slowly (keep the lip's bottom edge
+  square). C360 is leaded brass (free-machining): lacquer it, not for food contact (an opener is fine).
 - Finish: cut the tabs; file the bevel's steps into one smooth slope (top edge -> the bulge); file / sand the edges
   round; optional black paint in the engraving; polish; lacquer / wax.
 - Open: Amir to confirm the look (`opener_detail.png`).
