@@ -33,6 +33,24 @@ Both computers' work is merged on GitHub (`main`, merge commit `1ba6ec2`): the l
 - Finish: sand the bottom burrs on 400/600 on glass, polish (Brasso / Flitz), alcohol, then Incralac / clear lacquer or
   Renaissance Wax; optional black paint in the name before polishing.
 
+## 0b. The bottle opener (cloud session, 2026-12-02)
+- Amir's picture: a gold bar opener, "NC TRI CATCHERS" in a bold comic italic, a volleyball at the right end with speed
+  swooshes. Our own drawing of that layout (shapes + a font), not traced. Amir: "around 4 by 18", 3 mm brass.
+- **180 x 40 x 3**, corners R14, ~170 g. Opening 18 x 24 at the left end, the lip (its edge toward the handle,
+  straight) 30 mm from the end: a crown cap is 26-32 across. Name in **Bangers** (free, OFL, kept in
+  `art/fonts/`), 10 mm letters, 73.5 long, rising 6 deg; ball 27 mm, grooves 1.3 wide; three tapering swooshes.
+- **On the same 3 mm plate as the bookmark:** the strip above it, x 10-190, y 55-95, same zero (front-left corner).
+  4.8 mm of brass between the opener's cut and the bookmark's thinning pocket. `check`: ALL OK.
+- Files (`export/opener/`): `opener_on_plate.dxf` (layers `engrave` 29 closed loops incl. islands, `hole`, `outline`;
+  `plate` and `bookmark` for reference only), `opener_on_plate.png`, `opener.step / .stl`.
+- **Paths (Makera Studio 2D, plan, not tried):** 1 `engrave` 2D Pocket, O-flute metal 1 x 3, 0 -> 0.3, step 0.1
+  (the bit reaches 96%: sharp corners and swoosh tips come out round); 2 `hole` 2D Contour inside, 3.175 metal,
+  0 -> 3.1, step 0.3; 3 `outline` 2D Contour outside, 4 tabs, 3.175, 0 -> 3.1, step 0.3. Time ~1 h (engraving
+  ~30 min, cuts ~25 min). Cut the bookmark first (it is next); the opener after, same zero.
+- Finish: cut the tabs, file and sand the edges round (no sharp edge in the hand), a slight bevel on the lip's
+  underside helps it bite; optional black paint in the engraving, polish, lacquer / wax.
+- Open: Amir to confirm the name / font / ball look and that the plate has room (he may want it on its own plate).
+
 ## 1. Where things stand
 
 | Thing | State |

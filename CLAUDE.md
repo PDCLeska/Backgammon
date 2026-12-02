@@ -35,6 +35,9 @@ cheap stock (pine / MDF) first. Start the next session from `docs/DOCUMENTATION.
   2D Contour on line, 30 deg x 0.2 metal engraving), cut-outs (1 x 3 metal O-flute, contour inside),
   `cad\bookmark_sunflower.py check export` -> `export\bookmarks\`, viewer `?model=bookmarks`.
   **Read `docs/HANDOFF.md` first** (what the desktop session did, and what's open).
+- **Bottle opener** (Amir, 2026-12-02, beside the bookmark): a 180 x 40 x 3 brass speed opener from his picture
+  ("NC TRI CATCHERS", volleyball, swooshes), on the same 200 x 100 x 3 plate (the strip above the bookmark, x 10-190,
+  y 55-95, same zero). Font Bangers (`art/fonts/`, OFL). `cad\opener.py check export` -> `export\opener\`. HANDOFF 0b.
 - Back map: `art/topo.py` (GMRT data -> contours -> `art/back_map.json`, preview png, `export/bg_back_*.dxf`).
 - Viewer: `review\serve.py --port=8771` -> http://localhost:8771/review/ (rebuilds on save; fold slider, Carvera bed outline).
 - Run `check` before handing over any geometry change; say which files changed.
