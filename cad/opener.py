@@ -2,12 +2,13 @@
 at the left end, "NC TRI CATCHERS" in a bold comic italic rising to the right, a volleyball at the right end with three
 speed swooshes behind it). Our own drawing of that layout, made from shapes and a font, not traced.
 
-40 x 180, from Amir's 3 mm brass plate (200 x 100), on the same plate as the sunflower bookmark: the strip above it.
-Origin (0,0) = the plate's front-left corner, the same zero as the bookmark.
+40 x 180, from Amir's 3 mm brass plate (200 x 100), the plate to itself (Amir, 2026-12-02: the sunflower was cut
+from 1 mm sheet): along the front edge, 10 mm in, the back ~45 mm left for a second try.
+Origin (0,0) = the plate's front-left corner.
 Cuts: the engraving pocketed 0.3 deep with the 1 mm metal end mill; the opening (contour inside) and the outline
 (contour outside, tabs) through the 3 mm with the 3.175 metal end mill.
 Run from the repo root:  python cad/opener.py [check] [export]
-Out (export/opener/): opener_on_plate.dxf (layers plate, bookmark, engrave, hole, outline), opener_on_plate.png,
+Out (export/opener/): opener_on_plate.dxf (layers plate, engrave, hole, outline), opener_on_plate.png,
 opener.step / .stl.
 """
 import os, sys
@@ -42,8 +43,8 @@ ENGRAVE_D = 0.3                      # pocket depth
 ENGRAVE_TOOL = 1.0                   # the 1 mm metal end mill (Amir's O-flute 1 x 3)
 CUT_TOOL = 3.175                     # the metal end mill for the opening and the outline
 # ---- on the plate ----
-PLATE = (200.0, 100.0)               # Amir's 3 mm brass plate (the sunflower bookmark is in its front-left corner)
-AT = (10.0, 75.0)                    # the bar's left end / centre line on the plate: x 10..190, y 55..95
+PLATE = (200.0, 100.0)               # Amir's 3 mm brass plate (the opener alone on it)
+AT = (10.0, 30.0)                    # the bar's left end / centre line on the plate: x 10..190, y 10..50
 DENSITY = 8.5                        # brass g/cm3
 
 
@@ -143,12 +144,6 @@ def to_plate(g):
     return affinity.translate(g, *AT)
 
 
-def bookmark_pocket():
-    """The sunflower bookmark's thinning pocket on the same plate (to keep clear of)."""
-    import bookmark_sunflower as bs
-    return Polygon(bs.face_shape())
-
-
 def polys(g):
     return list(g.geoms) if hasattr(g, "geoms") else [g]
 
@@ -178,7 +173,7 @@ def check():
     ok &= reach > 0.9
     tb = t.bounds
     print(f"  name {TEXT!r} in Bangers: {tb[2] - tb[0]:.1f} long, letters {TEXT_H:g} high, rising {TEXT_ANGLE:g} deg")
-    # on the plate: inside with the tool's room, clear of the bookmark's pocket
+    # on the plate: inside with the tool's room
     pb = to_plate(b)
     path = pb.buffer(CUT_TOOL / 2 + 0.05)                 # what the outside contour sweeps
     x0, y0, x1, y1 = path.bounds
@@ -187,12 +182,8 @@ def check():
           f"y {pb.bounds[1]:.1f} .. {pb.bounds[3]:.1f}; the outline's bit reaches y {y0:.1f} .. {y1:.1f}  "
           f"{'OK' if fits else 'NO'}")
     ok &= fits
-    try:
-        gap = path.distance(bookmark_pocket())
-        print(f"  brass between its cut and the bookmark's thinning pocket: {gap:.1f} mm  {'OK' if gap >= 1.5 else 'NO'}")
-        ok &= gap >= 1.5
-    except Exception as ex:                               # the bookmark needs its picture / packages
-        print(f"  (bookmark pocket not checked: {ex})")
+    left = PLATE[1] - pb.bounds[3] - CUT_TOOL - 1
+    print(f"  left on the plate behind it: {PLATE[0]:.0f} x {left:.0f} mm (past the bit's path)")
     print("ALL OK" if ok else "SOMETHING TO FIX")
     return ok
 
@@ -206,15 +197,11 @@ def export():
     os.makedirs(out, exist_ok=True)
     b, h, e = to_plate(bar()), to_plate(hole()), to_plate(engraving())
     doc = ezdxf.new(units=4); msp = doc.modelspace()
-    for l in ("plate", "bookmark", "engrave", "hole", "outline"):
+    for l in ("plate", "engrave", "hole", "outline"):
         doc.layers.add(l)
     ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
                                                close=True, dxfattribs={"layer": layer})
     ring(box(0, 0, *PLATE).exterior, "plate")
-    try:
-        ring(bookmark_pocket().exterior, "bookmark")
-    except Exception:
-        pass
     ne = 0
     for p in polys(e.simplify(0.01)):                     # closed outlines; islands (counters, ball panels) too
         ring(p.exterior, "engrave"); ne += 1
@@ -223,7 +210,7 @@ def export():
     ring(h.simplify(0.01).exterior, "hole")
     ring(b.simplify(0.01).exterior, "outline")
     doc.saveas(os.path.join(out, "opener_on_plate.dxf"))
-    print(f"  export/opener/opener_on_plate.dxf (outline, hole, {ne} engraving loops, plate + bookmark for reference)")
+    print(f"  export/opener/opener_on_plate.dxf (outline, hole, {ne} engraving loops, plate for reference)")
     # 3D, in the bar's own frame
     from build123d import Face, Wire, extrude, Pos, export_step, export_stl
     wire = lambda r: Wire.make_polygon([(x, y, 0) for x, y in np.asarray(r.coords)[:-1]], close=True)
@@ -239,11 +226,6 @@ def export():
     fig, ax = plt.subplots(figsize=(10, 5.4), dpi=160)
     fill = lambda p, **k: ax.fill(*np.asarray(p.exterior.coords).T, **k)
     fill(box(0, 0, *PLATE), fc="#e7d3a0", ec="#8a7340", lw=0.8)
-    try:
-        fill(bookmark_pocket(), fc="#d8bf80", ec="#8a7340", lw=0.5, ls="--")
-        ax.text(66, 25, "sunflower bookmark\n(thinning pocket)", ha="center", va="center", fontsize=8, color="#6b5a30")
-    except Exception:
-        pass
     fill(b, fc="#cda44a", ec="#3b2a10", lw=0.6)
     fill(h, fc="#f4f1ea", ec="#3b2a10", lw=0.6)
     for p in polys(e):
