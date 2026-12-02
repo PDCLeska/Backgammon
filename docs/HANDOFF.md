@@ -34,22 +34,28 @@ Both computers' work is merged on GitHub (`main`, merge commit `1ba6ec2`): the l
   Renaissance Wax; optional black paint in the name before polishing.
 
 ## 0b. The bottle opener (cloud session, 2026-12-02)
-- Amir's picture: a gold bar opener, "NC TRI CATCHERS" in a bold comic italic, a volleyball at the right end with speed
-  swooshes. Our own drawing of that layout (shapes + a font), not traced. Amir: "around 4 by 18", 3 mm brass.
-- **160 x 40 x 3** (Amir 2026-12-02: "shorten it a bit"; was 180), corners R14, ~150 g. Opening 18 x 24 at the left end, the lip (its edge toward the handle,
-  straight) 30 mm from the end: a crown cap is 26-32 across. Name in **Bangers** (free, OFL, kept in
-  `art/fonts/`), 10 mm letters, 73.5 long, rising 6 deg; ball 27 mm, grooves 1.3 wide; three tapering swooshes.
-- **The 3 mm plate to itself** (Amir, 2026-12-02: "Sunflower was 1mm", so the sunflower is not on this plate): along
-  the front edge, x 10-170, y 10-50, zero = the plate's front-left corner; 200 x 46 left behind it. `check`: ALL OK.
-- Files (`export/opener/`): `opener_on_plate.dxf` (layers `engrave` 29 closed loops incl. islands, `hole`, `outline`;
-  `plate` for reference only), `opener_on_plate.png`, `opener.step / .stl`.
+- Amir's picture (`art/opener.png`): a gold bar opener, "NC TRI CATCHERS" in a bold comic italic, a volleyball at the
+  right end with speed swooshes. Amir: "around 4 by 18", 3 mm brass; then "shorten it a bit": **160 x 40 x 3**,
+  corners R14, ~150 g.
+- **The opening as the picture** (Amir: "do the opening area right"): nearly the bar's height (31 across, 4.5 of brass
+  each side), straight on the end side (x 16, corners R4). The lip (the edge toward the handle, it hooks under the cap's
+  crimp) **bulges into the opening** at the bottom face (x 31 in the middle, 34 at the corners) and is **bevelled** up to
+  a straight top edge at x 35.5. The bevel is milled as **4 terraces** (2D pockets 0.6 / 1.2 / 1.8 / 2.4 deep, 1 mm
+  end mill), then filed smooth by hand (Studio has no 3D / chamfer path that works here).
+- **The ball traced from the picture** (Amir: "do the ball right"): its dark grooves (rim + three groups of curved
+  seams) -> outlines, 27 mm across, grooves ~1.2-1.5 wide (`ball()`, `BALL_PX`, `BALL_DARK`). Name in **Bangers**
+  (free, OFL, `art/fonts/`), 10 mm letters, rising 6 deg; three tapering swooshes.
+- **The 3 mm plate to itself** (Amir: "Sunflower was 1mm"): along the front edge, x 10-170, y 10-50, zero = the
+  plate's front-left corner; 200 x 46 left behind it. `check`: ALL OK.
+- Files (`export/opener/`): `opener_on_plate.dxf` (layers `engrave`, `bevel_0.6` .. `bevel_2.4`, `hole`, `outline`;
+  `plate` for reference only), `opener_on_plate.png`, `opener_detail.png` (close-ups), `opener.step / .stl`.
 - **Paths (Makera Studio 2D, plan, not tried):** 1 `engrave` 2D Pocket, O-flute metal 1 x 3, 0 -> 0.3, step 0.1
-  (the bit reaches 96%: sharp corners and swoosh tips come out round); 2 `hole` 2D Contour inside, 3.175 metal,
-  0 -> 3.1, step 0.3; 3 `outline` 2D Contour outside, 4 tabs, 3.175, 0 -> 3.1, step 0.3. Time ~1 h (engraving
-  ~30 min, cuts ~25 min).
-- Finish: cut the tabs, file and sand the edges round (no sharp edge in the hand), a slight bevel on the lip's
-  underside helps it bite; optional black paint in the engraving, polish, lacquer / wax.
-- Open: Amir to confirm the name / font / ball look.
+  (the bit reaches 96%); 2-5 `bevel_0.6` .. `bevel_2.4` 2D Pocket each, same bit, 0 -> its depth, step 0.1-0.15;
+  6 `hole` 2D Contour inside, 3.175 metal, 0 -> 3.1, step 0.3; 7 `outline` 2D Contour outside, 4 tabs, 3.175,
+  0 -> 3.1, step 0.3. Time ~1-1.25 h.
+- Finish: cut the tabs; file the bevel's steps into one smooth slope (top edge -> the bulge); file / sand the edges
+  round; optional black paint in the engraving; polish; lacquer / wax.
+- Open: Amir to confirm the look (`opener_detail.png`).
 
 ## 1. Where things stand
 
