@@ -36,11 +36,11 @@ Both computers' work is merged on GitHub (`main`, merge commit `1ba6ec2`): the l
 ## 0b. The bottle opener (cloud session, 2026-12-02)
 - Amir's picture: a gold bar opener, "NC TRI CATCHERS" in a bold comic italic, a volleyball at the right end with speed
   swooshes. Our own drawing of that layout (shapes + a font), not traced. Amir: "around 4 by 18", 3 mm brass.
-- **180 x 40 x 3**, corners R14, ~170 g. Opening 18 x 24 at the left end, the lip (its edge toward the handle,
+- **160 x 40 x 3** (Amir 2026-12-02: "shorten it a bit"; was 180), corners R14, ~150 g. Opening 18 x 24 at the left end, the lip (its edge toward the handle,
   straight) 30 mm from the end: a crown cap is 26-32 across. Name in **Bangers** (free, OFL, kept in
   `art/fonts/`), 10 mm letters, 73.5 long, rising 6 deg; ball 27 mm, grooves 1.3 wide; three tapering swooshes.
 - **The 3 mm plate to itself** (Amir, 2026-12-02: "Sunflower was 1mm", so the sunflower is not on this plate): along
-  the front edge, x 10-190, y 10-50, zero = the plate's front-left corner; 200 x 46 left behind it. `check`: ALL OK.
+  the front edge, x 10-170, y 10-50, zero = the plate's front-left corner; 200 x 46 left behind it. `check`: ALL OK.
 - Files (`export/opener/`): `opener_on_plate.dxf` (layers `engrave` 29 closed loops incl. islands, `hole`, `outline`;
   `plate` for reference only), `opener_on_plate.png`, `opener.step / .stl`.
 - **Paths (Makera Studio 2D, plan, not tried):** 1 `engrave` 2D Pocket, O-flute metal 1 x 3, 0 -> 0.3, step 0.1

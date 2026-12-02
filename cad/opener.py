@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from board import CARVERA_X, CARVERA_Y
 
 # ---- the bar (its own frame: x 0..L along, y -W/2..W/2 across, the opening at x = 0) ----
-L, W, T = 180.0, 40.0, 3.0          # Amir: "around 4 by 18", 3 mm brass
+L, W, T = 160.0, 40.0, 3.0          # Amir: "around 4 by 18", then "shorten it a bit" (2026-12-02): 160; 3 mm brass
 CORNER_R = 14.0                      # the ends: big round corners, as the picture (not a full half circle)
 # the opening: a crown cap is 26 mm across its top (32 over the crimp). The lip (the hole's edge toward the handle)
 # hooks under the crimp while the bar's end presses on the cap's top: lip to end ~ a cap's width.
@@ -36,7 +36,7 @@ FONT_FILE = os.path.join(ROOT, "art", "fonts", "Bangers-Regular.ttf")
 TEXT_H = 10.0                        # cap height (mm)
 TEXT_ANGLE = 6.0                     # rising to the right (deg)
 TEXT_X0, TEXT_Y0 = 40.0, -1.0        # where the baseline starts (bar frame)
-BALL_C, BALL_D = (162.0, 0.0), 27.0  # the volleyball (outer edge of its rim groove)
+BALL_C, BALL_D = (L - 18.0, 0.0), 27.0  # the volleyball (outer edge of its rim groove), 18 from the right end
 GROOVE = 1.3                         # the ball's lines (wider than the 1 mm end mill)
 SWOOSH_W = 2.2                       # the swooshes' widest (at the ball)
 ENGRAVE_D = 0.3                      # pocket depth
@@ -44,7 +44,7 @@ ENGRAVE_TOOL = 1.0                   # the 1 mm metal end mill (Amir's O-flute 1
 CUT_TOOL = 3.175                     # the metal end mill for the opening and the outline
 # ---- on the plate ----
 PLATE = (200.0, 100.0)               # Amir's 3 mm brass plate (the opener alone on it)
-AT = (10.0, 30.0)                    # the bar's left end / centre line on the plate: x 10..190, y 10..50
+AT = (10.0, 30.0)                    # the bar's left end / centre line on the plate: x 10..170, y 10..50
 DENSITY = 8.5                        # brass g/cm3
 
 
@@ -123,7 +123,9 @@ def swooshes():
     R = BALL_D / 2
     out = []
     # (start x, start y, end angle on the ball (deg from its centre), sag, width share)
-    for x0, y0, ang, sag, ws in [(66, -13.5, 158, 3.0, 1.0), (88, -12.5, 182, 2.4, 0.85), (104, -15.0, 205, 2.0, 0.7)]:
+    dx = BALL_C[0] - 162.0                                # (drawn for the ball at x 162: they move with it)
+    for x0, y0, ang, sag, ws in [(66 + dx, -13.5, 158, 3.0, 1.0), (88 + dx, -12.5, 182, 2.4, 0.85),
+                                 (104 + dx, -15.0, 205, 2.0, 0.7)]:
         e = np.array(BALL_C) + R * np.array([np.cos(np.radians(ang)), np.sin(np.radians(ang))])
         p0 = np.array([x0, y0])
         t = np.linspace(0, 1, 80)[:, None]

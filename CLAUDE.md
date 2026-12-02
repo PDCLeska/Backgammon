@@ -36,8 +36,8 @@ cheap stock (pine / MDF) first. Start the next session from `docs/DOCUMENTATION.
   `cad\bookmark_sunflower.py check export` -> `export\bookmarks\`, viewer `?model=bookmarks`.
   **Amir, 2026-12-02: the sunflower was 1 mm** (cut from 1 mm sheet, not the thinned 3 mm plate; the code still
   holds the 0.9 / thinning plan, not updated). **Read `docs/HANDOFF.md` first** (what the desktop session did, and what's open).
-- **Bottle opener** (Amir, 2026-12-02, beside the bookmark): a 180 x 40 x 3 brass speed opener from his picture
-  ("NC TRI CATCHERS", volleyball, swooshes), alone on the 200 x 100 x 3 plate (x 10-190, y 10-50, zero
+- **Bottle opener** (Amir, 2026-12-02, beside the bookmark): a 160 x 40 x 3 brass speed opener (was 180; Amir: "shorten it a bit") from his picture
+  ("NC TRI CATCHERS", volleyball, swooshes), alone on the 200 x 100 x 3 plate (x 10-170, y 10-50, zero
   front-left; 200 x 46 left behind it). Font Bangers (`art/fonts/`, OFL). `cad\opener.py check export` -> `export\opener\`. HANDOFF 0b.
 - Back map: `art/topo.py` (GMRT data -> contours -> `art/back_map.json`, preview png, `export/bg_back_*.dxf`).
 - Viewer: `review\serve.py --port=8771` -> http://localhost:8771/review/ (rebuilds on save; fold slider, Carvera bed outline).
