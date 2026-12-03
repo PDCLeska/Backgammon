@@ -32,7 +32,7 @@ NECK_R = 10.0                    # the fillet where the handle meets the head (>
 HEAD_X = LEN / 2 - HEAD_D / 2    # head centre
 
 # the insert (TECARATE listing: 1.65" across; the rest are PLACEHOLDERS until Amir measures it)
-INSERT_D = 42.0                  # 1.65"
+INSERT_D = 40.0                  # Amir, 2026-12-03: 40 mm (measured)
 INSERT_FIT = 0.2                 # pocket this much bigger (milled holes come out small)
 INSERT_T = 1.6                   # PLACEHOLDER: its thickness (measure): the pocket's depth, flush
 OPEN_L, OPEN_W, OPEN_R = 30.0, 22.0, 5.0   # PLACEHOLDER: the recess behind its opening (a bit bigger than the opening)
