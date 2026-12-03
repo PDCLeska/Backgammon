@@ -72,12 +72,13 @@ def name():
     return o.text()
 
 
-def ball():
-    """The traced volleyball (opener.ball()) redrawn as even lines BALL_LINE wide: the grooves' centre lines
-    (skeleton), then that width round them."""
+def ball_curves():
+    """The traced volleyball (opener.ball()) as clean centre lines, ball centred on 0,0: the rim one true circle, each
+    seam one fitted circular arc, its ends carried on to meet the line it joins. Returns (rim radius, [arc points])."""
     from matplotlib.path import Path
     from skimage.morphology import skeletonize
-    from shapely.geometry import MultiPoint
+    from scipy import ndimage
+    from shapely.geometry import LineString
     o.BALL_C, o.BALL_D = (0.0, 0.0), BALL_D
     g = o.ball()
     px = 0.05
@@ -90,13 +91,68 @@ def ball():
         for h in poly.interiors:
             inside &= ~Path(np.asarray(h.coords)).contains_points(pts)
         m |= inside
-    sk = skeletonize(m.reshape(X.shape))
-    c = np.c_[X[sk], Y[sk]]
-    lines = MultiPoint(c).buffer(BALL_LINE / 2, 8).buffer(0.1).buffer(-0.1).simplify(0.02)
-    if BALL_STYLE == "panels":                            # the panels: inside the rim, between the wood seams
-        g = Point(0, 0).buffer(BALL_D / 2, 128).difference(lines)
-        lines = unary_union([p for p in o.polys(g) if p.area > 2.0 and Point(0, 0).distance(p) < BALL_D / 2 - 3])
-    return affinity.translate(lines, HEAD_X, 0)
+    sk = skeletonize(m.reshape(X.shape))                  # the grooves' centre lines, 1 pixel wide
+    k = np.ones((3, 3)); k[1, 1] = 0
+    junction = sk & (ndimage.convolve(sk.astype(int), k, mode="constant") >= 3)
+    lab, n = ndimage.label(sk & ~ndimage.binary_dilation(junction, iterations=2), np.ones((3, 3)))
+    branches = [np.c_[X[lab == i], Y[lab == i]] for i in range(1, n + 1) if (lab == i).sum() > 10]
+    def fit(b):                                           # circle through points (least squares)
+        A = np.c_[2 * b, np.ones(len(b))]
+        cx, cy, c = np.linalg.lstsq(A, (b ** 2).sum(1), rcond=None)[0]
+        return np.array([cx, cy]), np.sqrt(c + cx ** 2 + cy ** 2)
+
+    r = np.hypot(*np.vstack(branches).T)
+    outer = [b for b in branches if np.median(np.hypot(*b.T)) > r.max() - 2.5]   # the rim's pieces
+    rim_c, rim_r = fit(np.vstack(outer))                  # the rim: one circle through all of them
+    for _ in range(2):                                    # then the rim = only the pieces that follow that circle
+        outer = [b for b in branches if np.median(abs(np.hypot(*(b - rim_c).T) - rim_r)) < 0.6]
+        rim_c, rim_r = fit(np.vstack(outer))
+    seams = [b for b in branches if not any(b is q for q in outer)]   # the seams
+    branches = [b - rim_c for b in seams]
+    seams = branches
+
+    arcs = []
+    for b in seams:
+        c, rad = fit(b)
+        ends = b[np.argsort(((b - b.mean(0)) @ np.linalg.svd(b - b.mean(0))[2][0]))[[0, -1]]]
+        if np.ptp(b, axis=0).max() < 3.0 or rad < 2.0:   # a short piece: a straight line (a circle 1 m across)
+            u = ends[1] - ends[0]; nrm = np.array([-u[1], u[0]]) / np.hypot(*u)
+            c, rad = ends.mean(0) + 1000 * nrm, np.hypot(*(ends.mean(0) + 1000 * nrm - ends[0]))
+        th = np.arctan2(b[:, 1] - c[1], b[:, 0] - c[0])
+        mid = np.arctan2(np.sin(th).mean(), np.cos(th).mean())   # the branch's middle direction from the centre
+        d = (th - mid + np.pi) % (2 * np.pi) - np.pi               # each point's angle from it
+        a0, a1 = mid + d.min(), mid + d.max()
+        ext = 6.0 / rad                                           # carried on 6 mm each way, cut where it meets
+        arcs.append((c, rad, a0 - ext, a1 + ext, a0, a1))
+    rim = LineString(np.c_[rim_r * np.cos(np.linspace(0, 2 * np.pi, 361)), rim_r * np.sin(np.linspace(0, 2 * np.pi, 361))])
+    pts_of = lambda c, rad, t0, t1: c + rad * np.c_[np.cos(np.linspace(t0, t1, max(int((t1 - t0) * rad / 0.25), 8))),
+                                                    np.sin(np.linspace(t0, t1, max(int((t1 - t0) * rad / 0.25), 8)))]
+    full = [LineString(pts_of(c, rad, t0, t1)) for c, rad, t0, t1, _, _ in arcs]
+    out = []
+    for i, (c, rad, t0, t1, b0, b1) in enumerate(arcs):
+        others = unary_union([rim] + [f for j, f in enumerate(full) if j != i])
+        line = full[i]
+        cut = line.intersection(others)
+        hits = [q for q in getattr(cut, "geoms", [cut]) if not q.is_empty and q.geom_type == "Point"]
+        ang = lambda q: (np.arctan2(q.y - c[1], q.x - c[0]) - t0) % (2 * np.pi) + t0
+        tol = 0.3 / rad                                           # 0.3 mm back into the traced part
+        lo = max([ang(q) for q in hits if ang(q) <= b0 + tol], default=b0)    # the nearest meeting before its
+        hi = min([ang(q) for q in hits if ang(q) >= b1 - tol], default=b1)    #   start, and after its end
+        out.append(pts_of(c, rad, lo, hi))
+    return rim_r, out
+
+
+def ball():
+    """The volleyball from ball_curves(): smooth lines BALL_LINE wide ("lines"), or the panels between them
+    ("panels": the seams stay wood)."""
+    from shapely.geometry import LineString
+    rim_r, arcs = ball_curves()
+    ring = Point(0, 0).buffer(rim_r + BALL_LINE / 2, 256).difference(Point(0, 0).buffer(rim_r - BALL_LINE / 2, 256))
+    lines = unary_union([ring] + [LineString(a).buffer(BALL_LINE / 2, 16) for a in arcs])
+    if BALL_STYLE == "panels":                            # inside the rim, between the wood seams
+        g = Point(0, 0).buffer(rim_r - BALL_LINE / 2 + 0.01, 256).difference(lines)
+        lines = unary_union([p for p in o.polys(g) if p.area > 2.0])
+    return affinity.translate(lines.simplify(0.01), HEAD_X, 0)
 
 
 def swooshes():
