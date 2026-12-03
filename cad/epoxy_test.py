@@ -24,6 +24,8 @@ BALL_C = (0.0, 9.0)              # on the disc, from its centre
 LADDER = (1.0, 1.5, 2.0, 3.0)    # groove widths, left to right
 LADDER_X = (-15.0, -5.0, 5.0, 15.0)
 LADDER_Y = (-31.0, -17.0)        # the grooves run from y0 to y1 (14 long)
+CIRCLES = [(-28.0, 12.0, 8.0), (28.0, 12.0, 6.0), (-27.0, -9.0, 12.0), (27.0, -9.0, 10.0)]
+                                 # Amir: a few circles on the sides to practise pouring (x, y, diameter)
 TOOL = 1.0                       # 1 mm end mill
 EDGE = 3.0                       # nothing closer than this to the disc's edge
 
@@ -38,11 +40,19 @@ def ladder():
     return [box(x - w / 2, y0, x + w / 2, y1) for x, w in zip(LADDER_X, LADDER)]
 
 
+def circles():
+    return [Point(x, y).buffer(d / 2, 128) for x, y, d in CIRCLES]
+
+
 def check():
     R = DISC_D / 2
-    g = unary_union([ball(), *ladder()])
+    g = unary_union([ball(), *ladder(), *circles()])
+    parts = [ball(), unary_union(ladder()), *circles()]
+    gap = min(a.distance(b) for i, a in enumerate(parts) for b in parts[i + 1:])
+    print(f"  practice circles {', '.join(f'{d:g}' for *_, d in CIRCLES)}; wood between any two parts {gap:.1f}  "
+          f"{'OK' if gap >= 2 else 'NO'}")
     far = max(Point(0, 0).distance(Point(c)) for p in ow.o.polys(g) for c in p.exterior.coords)
-    ok = far <= R - EDGE
+    ok = far <= R - EDGE and gap >= 2
     print(f"maple disc {DISC_D:g}: ball {BALL_D:g} (2 mm wood seams), grooves {', '.join(f'{w:g}' for w in LADDER)} "
           f"x {LADDER_Y[1] - LADDER_Y[0]:g} long, all {DEPTH:g} deep; {R - far:.1f} from the edge  {'OK' if ok else 'NO'}")
     narrow = min(LADDER)
@@ -62,7 +72,7 @@ def export():
     os.makedirs(out, exist_ok=True)
     mv = lambda g: affinity.translate(g, R, R)
     doc = ezdxf.new(units=4); msp = doc.modelspace()
-    for l in ("disc", "ball", "ladder"):
+    for l in ("disc", "ball", "ladder", "circles"):
         doc.layers.add(l)
     ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
                                                close=True, dxfattribs={"layer": layer})
@@ -73,11 +83,13 @@ def export():
             ring(i, "ball")
     for p in ladder():
         ring(mv(p).exterior, "ladder")
+    for p in circles():
+        ring(mv(p).exterior, "circles")
     doc.saveas(os.path.join(out, "epoxy_test.dxf"))
     fig, ax = plt.subplots(figsize=(5, 5), dpi=140)
     MAPLE, YEL = "#e8d3a6", "#1c1c22"                  # TotalBoat epoxy + Black Diamond pigment (Amir)
     ax.add_patch(plt.Circle((R, R), R, fc=MAPLE, ec="k", lw=0.8))
-    for p in ow.o.polys(mv(ball())) + [mv(p) for p in ladder()]:
+    for p in ow.o.polys(mv(ball())) + [mv(p) for p in ladder() + circles()]:
         ax.fill(*np.asarray(p.exterior.coords).T, fc=YEL, lw=0)
         for i in p.interiors:
             ax.fill(*np.asarray(i.coords).T, fc=MAPLE, lw=0)
