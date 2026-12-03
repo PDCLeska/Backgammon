@@ -4,9 +4,10 @@ with yellow epoxy. On the back a bought stainless insert (TECARATE kit, 1.65" = 
 flush in a round pocket, a blind recess behind its opening for the cap. The steel does the opening: nothing to test.
 
 Walnut 19 thick (Amir). Two setups, flipped front to back on the L bracket (as the coaster):
-  1 back up: the insert pocket, the cap recess, the screw marks (pilot holes drilled by hand).
-  2 face up: the name, swooshes, ball (pockets for the epoxy); pour, cure, face flush; then the outline (6 mm O-flute,
-    reaches 22) with tabs.
+  1 back up: the insert pocket, the cap recess, the screw marks (pilot holes drilled by hand), the back edge chamfer.
+  2 face up: `fill` (pockets for the epoxy); pour, cure (72 h), back into the bracket corner (XY not re-probed);
+    `facing` (6 mm O-flute, Z zero on the highest epoxy); re-zero Z on the wood; `chamfer`; `outline` last (6 mm
+    O-flute, reaches 22) with tabs. Everything before the final cut (Amir, 2026-12-03).
 Frame (part): x along (head at +x), y across, centred on the blank; DXFs in each setup's frame as it lies, origin =
 the blank's front-left corner (the bracket corner). Setup 1 is turned over about the x axis: X = x, Y = -y.
 Run from the repo root:  python cad/opener_wood.py [check] [export]
@@ -51,7 +52,10 @@ BALL_LINE = 2.0                  # the seams' width (Amir: 2 mm wood lines)
 SWOOSH_W = 3.0
 FILL_TOOL = 1.0                  # 1 mm end mill for the pockets
 CUT_TOOL = 6.0                   # 6 x 22 O-flute for the outline (Amir has it; reaches the 19)
-EDGE_CH = 1.0                    # edge chamfers both sides (2D Contour on line, 90 deg V-bit)
+EDGE_CH = 1.0                    # edge chamfers both sides: layer `chamfer` = the outline, 2D Contour ON LINE with the
+                                 # 90 deg V-bit, EDGE_CH deep (the tip on the line: a 1 mm bevel on the part's edge)
+FACING_OFF = 4.0                 # layer `facing` = the outline grown by this: 2D Pocket with the 6 mm O-flute after the
+                                 # pour (Amir: everything before the final cut; the bit passes fully over the edge)
 THROUGH = 0.3
 MARGIN = 6.0                     # outline to the blank's edge (the 6 mm bit + room)
 BLANK = (LEN + 2 * (MARGIN + CUT_TOOL / 2), HEAD_D + 2 * (MARGIN + CUT_TOOL / 2))   # smallest blank, x by y
@@ -222,6 +226,11 @@ def check():
           f"{'wood seams ' if BALL_STYLE == 'panels' else 'lines '}{BALL_LINE:g} wide")
     # the 6 mm bit fits the neck's inside curve
     print(f"  outline: 6 mm O-flute, the neck's fillet R{NECK_R:g}  {'OK' if NECK_R >= CUT_TOOL / 2 else 'NO'}")
+    fo = outline().buffer(FACING_OFF + CUT_TOOL / 2)
+    inb = fo.within(box(-BLANK[0] / 2, -BLANK[1] / 2, BLANK[0] / 2, BLANK[1] / 2))
+    print(f"  facing: outline + {FACING_OFF:g} (the 6 mm bit reaches {FACING_OFF + CUT_TOOL / 2:g} past the edge), on the "
+          f"blank: {'OK' if inb else 'NO'}; chamfer {EDGE_CH:g} both sides (on line, 90 deg V-bit)")
+    ok &= inb
     print("  PLACEHOLDERS until the insert is measured: thickness, opening, screw spacing")
     print("ALL OK" if ok else "SOMETHING TO FIX")
     return ok
@@ -251,8 +260,10 @@ def export():
     marks = unary_union([Point(p).buffer(0.75, 16) for p in screws()])
     dxf("opener_wood_1_back.dxf", [("blank", blank), ("insert", to_setup(insert_pocket(), True)),
                                    ("recess", to_setup(recess(), True)), ("screw_marks", to_setup(marks, True)),
-                                   ("outline", to_setup(outline(), True))])
+                                   ("chamfer", to_setup(outline(), True))])
     dxf("opener_wood_2_face.dxf", [("blank", blank), ("fill", to_setup(fill(), False)),
+                                   ("facing", to_setup(outline().buffer(FACING_OFF, 64), False)),
+                                   ("chamfer", to_setup(outline(), False)),
                                    ("outline", to_setup(outline(), False))])
     print(f"  export/opener_wood/opener_wood_1_back.dxf, opener_wood_2_face.dxf (blank {BLANK[0]:.0f} x {BLANK[1]:.0f})")
     # 3D
