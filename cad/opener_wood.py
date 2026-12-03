@@ -236,7 +236,47 @@ def export():
     print("  export/opener_wood/opener_wood.png")
 
 
+TEST = (90.0, 60.0)              # the test piece in scrap wood (x by y): the ball + "NC" (Amir, 2026-12-03)
+
+
+def test_piece():
+    """The ball and two letters on a scrap piece, one setup: the 2D Pocket 1.8 deep, to see the 2 mm wood seams."""
+    import ezdxf
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    out = os.path.join(ROOT, "export", "opener_wood")
+    b = affinity.translate(ball(), -HEAD_X + 35, TEST[1] / 2)
+    o.TEXT, keep = "NC", o.TEXT
+    o.TEXT_H, o.TEXT_X0, o.TEXT_Y0, o.TEXT_ANGLE = TEXT_H, 64, TEST[1] / 2 - TEXT_H / 2, 0.0
+    t = o.text(); o.TEXT = keep
+    g = unary_union([b, t])
+    doc = ezdxf.new(units=4); msp = doc.modelspace()
+    for l in ("blank", "fill"):
+        doc.layers.add(l)
+    ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
+                                               close=True, dxfattribs={"layer": layer})
+    ring(box(0, 0, *TEST).exterior, "blank")
+    for p in o.polys(g.simplify(0.01)):
+        ring(p.exterior, "fill")
+        for i in p.interiors:
+            ring(i, "fill")
+    doc.saveas(os.path.join(out, "test_ball.dxf"))
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=130)
+    ax.fill(*np.asarray(box(0, 0, *TEST).exterior.coords).T, fc="#d9b98a", ec="k", lw=0.6)
+    for p in o.polys(g):
+        ax.fill(*np.asarray(p.exterior.coords).T, fc="#f2b41c", lw=0)
+        for i in p.interiors:
+            ax.fill(*np.asarray(i.coords).T, fc="#d9b98a", lw=0)
+    ax.set_aspect("equal"); ax.set_title(f"Test piece {TEST[0]:g} x {TEST[1]:g}: layer fill = 2D Pocket {FILL_D:g} deep, "
+                                         f"1 mm end mill (origin front-left)", fontsize=8)
+    fig.savefig(os.path.join(out, "test_ball.png"), bbox_inches="tight"); plt.close(fig)
+    print(f"  export/opener_wood/test_ball.dxf / .png ({TEST[0]:g} x {TEST[1]:g}, ball + NC)")
+
+
 if __name__ == "__main__":
+    if "test" in sys.argv[1:]:
+        test_piece()
     args = sys.argv[1:] or ["check"]
     if "check" in args:
         check()
