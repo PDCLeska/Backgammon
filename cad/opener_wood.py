@@ -45,7 +45,9 @@ TEXT = o.TEXT
 TEXT_H = 9.0                     # cap height
 TEXT_X0, TEXT_Y0, TEXT_ANGLE = -LEN / 2 + 8, -3.0, 0.0
 BALL_D = 46.0                    # the ball on the head
-BALL_LINE = 1.1                  # its lines (the traced grooves thinned to this; the 1 mm end mill)
+BALL_STYLE = "panels"            # Amir, 2026-12-03: "reverse it": the seams stay wood, the panels between them are
+                                 # pocketed and filled yellow ("lines" = the seams pocketed instead)
+BALL_LINE = 2.0                  # the seams' width (Amir: 2 mm wood lines)
 SWOOSH_W = 3.0
 FILL_TOOL = 1.0                  # 1 mm end mill for the pockets
 CUT_TOOL = 6.0                   # 6 x 22 O-flute for the outline (Amir has it; reaches the 19)
@@ -91,6 +93,9 @@ def ball():
     sk = skeletonize(m.reshape(X.shape))
     c = np.c_[X[sk], Y[sk]]
     lines = MultiPoint(c).buffer(BALL_LINE / 2, 8).buffer(0.1).buffer(-0.1).simplify(0.02)
+    if BALL_STYLE == "panels":                            # the panels: inside the rim, between the wood seams
+        g = Point(0, 0).buffer(BALL_D / 2, 128).difference(lines)
+        lines = unary_union([p for p in o.polys(g) if p.area > 2.0 and Point(0, 0).distance(p) < BALL_D / 2 - 3])
     return affinity.translate(lines, HEAD_X, 0)
 
 
@@ -157,7 +162,8 @@ def check():
           f"{'OK' if inside else 'NO'}; the 1 mm end mill pockets {100 * reach:.0f}%  {'OK' if reach > 0.9 else 'THIN'}")
     ok &= inside and reach > 0.9
     nb = name().bounds
-    print(f"  name {TEXT!r}: {nb[2] - nb[0]:.1f} long, {TEXT_H:g} high; ball {BALL_D:g}, lines ~{BALL_LINE:g}")
+    print(f"  name {TEXT!r}: {nb[2] - nb[0]:.1f} long, {TEXT_H:g} high; ball {BALL_D:g}, {BALL_STYLE}: "
+          f"{'wood seams ' if BALL_STYLE == 'panels' else 'lines '}{BALL_LINE:g} wide")
     # the 6 mm bit fits the neck's inside curve
     print(f"  outline: 6 mm O-flute, the neck's fillet R{NECK_R:g}  {'OK' if NECK_R >= CUT_TOOL / 2 else 'NO'}")
     print("  PLACEHOLDERS until the insert is measured: thickness, opening, screw spacing")
