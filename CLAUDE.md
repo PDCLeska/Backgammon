@@ -39,6 +39,11 @@ cheap stock (pine / MDF) first. Start the next session from `docs/DOCUMENTATION.
 - **Bottle opener** (Amir, 2026-12-02, beside the bookmark): a 160 x 40 x 3 brass speed opener (was 180; Amir: "shorten it a bit") from his picture
   ("NC TRI CATCHERS", volleyball, swooshes), alone on the 200 x 100 x 3 plate (x 10-170, y 10-50, zero
   front-left; 200 x 46 left behind it). Font Bangers (`art/fonts/`, OFL). `cad\opener.py check export` -> `export\opener\`. HANDOFF 0b.
+- **Walnut opener with a steel insert** (Amir, 2026-12-03, his picture; replaces the brass bar): 170 long, head 56,
+  handle 36, walnut 19. Face: name + swooshes + traced ball (even 1.1 lines) pocketed 1.8 for yellow epoxy. Back: a
+  bought 42 mm stainless insert (TECARATE kit, wood screws) flush in a pocket, blind cap recess behind it. Flip on the
+  L bracket. Insert thickness / opening / screw spacing are PLACEHOLDERS until measured. `cad\opener_wood.py check
+  export` -> `export\opener_wood\`.
 - Back map: `art/topo.py` (GMRT data -> contours -> `art/back_map.json`, preview png, `export/bg_back_*.dxf`).
 - Viewer: `review\serve.py --port=8771` -> http://localhost:8771/review/ (rebuilds on save; fold slider, Carvera bed outline).
 - Run `check` before handing over any geometry change; say which files changed.
