@@ -71,8 +71,9 @@ def outline():
     return g.buffer(NECK_R, 64).buffer(-NECK_R, 64)       # the concave fillets at the neck
 
 
-def name(text=None, h=None, x0=None):
-    o.TEXT_H, o.TEXT_X0, o.TEXT_Y0, o.TEXT_ANGLE = h or TEXT_H, TEXT_X0 if x0 is None else x0, TEXT_Y0, TEXT_ANGLE
+def name(text=None, h=None, x0=None, y0=None):
+    o.TEXT_H, o.TEXT_X0, o.TEXT_ANGLE = h or TEXT_H, TEXT_X0 if x0 is None else x0, TEXT_ANGLE
+    o.TEXT_Y0 = TEXT_Y0 if y0 is None else y0
     keep, o.TEXT = o.TEXT, text or TEXT
     try:
         return o.text()
@@ -327,8 +328,14 @@ def mug():
     return affinity.translate(lines.buffer(MUG_LINE / 2, 16), HEAD_X, 0)
 
 
+def name2():
+    """"Cheers!" centred across the handle (Amir, 2026-12-05)."""
+    b = name(TEXT2, TEXT2_H, TEXT2_X0, 0.0).bounds
+    return name(TEXT2, TEXT2_H, TEXT2_X0, -(b[1] + b[3]) / 2)
+
+
 def fill2():
-    return unary_union([name(TEXT2, TEXT2_H, TEXT2_X0), mug()])
+    return unary_union([name2(), mug()])
 
 
 def pair_dy():
@@ -376,8 +383,8 @@ def pair_check():
           f"{room:.1f} to the blank's edge  {'OK' if cut_ok else 'NO'}; facing on the blank {'OK' if fo else 'NO'}")
     f2 = fill2()
     inside = f2.difference(outline().buffer(-2.5)).area < 0.05
-    nb = name(TEXT2, TEXT2_H, TEXT2_X0).bounds
-    print(f"  second: {TEXT2!r} {nb[2] - nb[0]:.1f} long, {TEXT2_H:g} high, 2.5 inside the edge  {'OK' if inside else 'NO'}")
+    nb = name2().bounds
+    print(f"  second: {TEXT2!r} {nb[2] - nb[0]:.1f} long, {TEXT2_H:g} high, centred across ({nb[1]:+.1f} / {nb[3]:+.1f}), 2.5 inside the edge  {'OK' if inside else 'NO'}")
     ok = cut_ok and fo and inside
     return ok
 
