@@ -492,6 +492,15 @@ def pair_export():
             msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]], close=True,
                                dxfattribs={"layer": "letters"})
     doc.saveas(os.path.join(out, "pair_letters.dxf"))
+    # the pins alone (Amir, 2026-12-05: cut first, face up): the blank + the 2 pin holes, the same in both setups
+    doc = ezdxf.new(units=4); msp = doc.modelspace()
+    for l in ("blank", "pins"):
+        doc.layers.add(l)
+    msp.add_lwpolyline([(0, 0), (PAIR_BLANK[0], 0), PAIR_BLANK, (0, PAIR_BLANK[1])], close=True,
+                       dxfattribs={"layer": "blank"})
+    for x in PIN_X:
+        msp.add_circle(pair_setup(Point(x, 0), False).coords[0], (PIN_D + PIN_FIT) / 2, dxfattribs={"layer": "pins"})
+    doc.saveas(os.path.join(out, "pair_pins.dxf"))
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.4), dpi=130)
     WAL, FILL, STEEL = "#6b4226", "#f2b41c", "#c8ccd0"
     for ax, layers, title in ((axs[0], back, "1 back up (first)"), (axs[1], face, "2 face up (pour, face, chamfer, outline)")):
@@ -516,7 +525,7 @@ def pair_export():
         ax.set_aspect("equal"); ax.axis("off"); ax.set_title(title, fontsize=9)
     fig.suptitle(f"Two openers on {PAIR_BLANK[0]:g} x {PAIR_BLANK[1]:g}: origin (red +) = the bracket corner", fontsize=10)
     fig.savefig(os.path.join(out, "pair.png"), bbox_inches="tight"); plt.close(fig)
-    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair.png")
+    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair_pins.dxf, pair.png")
 
 
 LETTERS_TEST = (118.0, 48.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
