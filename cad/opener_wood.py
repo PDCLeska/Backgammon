@@ -308,10 +308,27 @@ def export():
 
 
 # --- two openers on one blank (Amir, 2026-12-05): his 190 x 140 x ~18.5 walnut, nested head to tail (the second turned
-# 180 deg, each head beside the other's handle). The first says TEXT, the second TEXT2; ball and swooshes on both.
+# 180 deg, each head beside the other's handle). The first says TEXT (ball, swooshes), the second TEXT2 + a beer mug.
 PAIR_BLANK = (190.0, 140.0)      # Amir: ~19 x 14 cm (measure it: the DXFs assume this, the flip is about the long edge)
 PAIR_GAP = 10.0                  # between the two outlines (the 6 mm bit + 4)
-TEXT2, TEXT2_H, TEXT2_X0 = "Cheers!", 14.0, -69.0   # Amir: the second one says "Cheers!" (bigger: it's short)
+TEXT2, TEXT2_H, TEXT2_X0 = "Cheers!", 16.0, -72.0   # Amir: the second one says "Cheers!" (bigger: it's short)
+MUG_LINE = 3.0                   # Amir's picture, 2026-12-05: a beer mug on the head instead of the ball (line drawing)
+
+
+def mug():
+    """A beer mug, outline only, MUG_LINE wide (the widest groove of the maple test), on the head: body, a D handle,
+    foam on top with a line across where it meets the beer."""
+    body = rrect(-13, -17, 8, 4, 3)
+    foam = unary_union([Point(x, y).buffer(r, 64) for x, y, r in [(-9.5, 7, 5), (-2, 10.5, 6.5), (5, 7, 5)]]
+                       + [box(-13, 2, 8, 7)])
+    th = np.linspace(np.pi / 2, -np.pi / 2, 40)
+    handle = LineString([(8, 0)] + [(12 + 6 * np.cos(t), -6 + 6 * np.sin(t)) for t in th] + [(8, -12)])
+    lines = unary_union([body.boundary.difference(foam), foam.boundary, handle])
+    return affinity.translate(lines.buffer(MUG_LINE / 2, 16), HEAD_X, 0)
+
+
+def fill2():
+    return unary_union([name(TEXT2, TEXT2_H, TEXT2_X0), mug()])
 
 
 def pair_dy():
@@ -338,7 +355,7 @@ def pair_setup(g, back):
 
 def pair_layers():
     both = lambda f: unary_union([pair_place(f(i), i) for i in (0, 1)])
-    fills = lambda i: fill() if i == 0 else fill(TEXT2, TEXT2_H, TEXT2_X0)
+    fills = lambda i: fill() if i == 0 else fill2()
     marks = lambda i: unary_union([Point(p).buffer(0.75, 16) for p in screws()])
     ol = both(lambda i: outline())
     back = [("insert", both(lambda i: insert_pocket())), ("recess", both(lambda i: recess())),
@@ -357,7 +374,7 @@ def pair_check():
     fo = ol.buffer(FACING_OFF + CUT_TOOL / 2).within(box(-bx / 2, -by / 2, bx / 2, by / 2))
     print(f"two openers on {bx:g} x {by:g} x {T:g}: together {a[2] - a[0]:.0f} x {a[3] - a[1]:.0f}, {gap:.1f} between them, "
           f"{room:.1f} to the blank's edge  {'OK' if cut_ok else 'NO'}; facing on the blank {'OK' if fo else 'NO'}")
-    f2 = fill(TEXT2, TEXT2_H, TEXT2_X0)
+    f2 = fill2()
     inside = f2.difference(outline().buffer(-2.5)).area < 0.05
     nb = name(TEXT2, TEXT2_H, TEXT2_X0).bounds
     print(f"  second: {TEXT2!r} {nb[2] - nb[0]:.1f} long, {TEXT2_H:g} high, 2.5 inside the edge  {'OK' if inside else 'NO'}")
