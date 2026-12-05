@@ -89,10 +89,21 @@ def glyph(ch, h):
     ps = sorted(o.polys(g), key=lambda p: -p.area)       # a letter in pieces ("!"): the bigger piece cut back to
     for i in range(1, len(ps)):                           #   leave LETTER_GAP of wood to the smaller one
         ps[0] = ps[0].difference(ps[i].buffer(LETTER_GAP, 32))
-    keep = []                                             # then fill counters (wood islands) too small to keep
-    for p in ps:                                          #   (the notches of N, H stay: wood joined to the rest)
-        keep += [Polygon(q.exterior, [i for i in q.interiors if not Polygon(i).buffer(-LETTER_GAP / 2).is_empty])
-                 for q in o.polys(p)]
+    def width(c):                                         # the widest a counter is (largest circle inside)
+        lo, hi = 0.0, 10.0
+        for _ in range(20):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if not c.buffer(-m / 2).is_empty else (lo, m)
+        return lo
+    keep = []                                             # counters (wood islands) narrower than LETTER_GAP are grown
+    for p in ps:                                          #   to it (Amir: the A at 9 high has a 0.8 one), so the
+        for q in o.polys(p):                              #   letter keeps its shape and the island holds
+            holes = []
+            for i in q.interiors:
+                c = Polygon(i)
+                w = width(c)
+                holes.append(c if w >= LETTER_GAP else c.buffer((LETTER_GAP - w) / 2 + 0.03, 32))
+            keep.append(Polygon(q.exterior).difference(unary_union(holes)))
     g = unary_union(keep)
     return affinity.translate(g, -g.bounds[0], 0) if not g.is_empty else g
 
