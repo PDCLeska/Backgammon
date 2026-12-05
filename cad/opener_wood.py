@@ -43,8 +43,8 @@ SCREW_SPAN = 34.0                # PLACEHOLDER: between the two screw holes (acr
 # the face: pockets for the yellow epoxy
 FILL_D = 1.8                     # pocket depth (facing after the pour takes ~0.3: ~1.5 of yellow left)
 TEXT = o.TEXT
-TEXT_H = 9.0                     # cap height
-TEXT_X0, TEXT_Y0, TEXT_ANGLE = -LEN / 2 + 8, -3.0, 0.0
+TEXT_H = 12.0                    # cap height (Amir, 2026-12-05: larger, was 9)
+TEXT_X0, TEXT_Y0, TEXT_ANGLE = -LEN / 2 + 6, 0.5, 0.0
 BALL_D = 46.0                    # the ball on the head
 BALL_STYLE = "panels"            # Amir, 2026-12-03: "reverse it": the seams stay wood, the panels between them are
                                  # pocketed and filled yellow ("lines" = the seams pocketed instead)
@@ -501,7 +501,7 @@ def pair_export():
     print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair.png")
 
 
-LETTERS_TEST = (105.0, 45.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
+LETTERS_TEST = (118.0, 48.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
 
 
 def letters_test():
