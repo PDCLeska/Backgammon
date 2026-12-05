@@ -18,7 +18,7 @@ import opener_wood as ow
 
 DISC_D = 80.0                    # Amir
 DISC_T = None                    # thickness: not measured yet (the pockets need only ~2)
-DEPTH = 1.8                      # pocket depth for the epoxy (facing takes ~0.3). Epoxy: TotalBoat + Black Diamond pigment
+DEPTH = 1.8                      # pocket depth for the epoxy (facing takes ~0.3). Epoxy: TotalBoat + Simon's blue pigment
 BALL_D = 40.0
 BALL_C = (0.0, 9.0)              # on the disc, from its centre
 LADDER = (1.0, 1.5, 2.0, 3.0)    # groove widths, left to right
@@ -87,7 +87,7 @@ def export():
         ring(mv(p).exterior, "circles")
     doc.saveas(os.path.join(out, "epoxy_test.dxf"))
     fig, ax = plt.subplots(figsize=(5, 5), dpi=140)
-    MAPLE, YEL = "#e8d3a6", "#1c1c22"                  # TotalBoat epoxy + Black Diamond pigment (Amir)
+    MAPLE, YEL = "#e8d3a6", "#1f3f8f"                  # TotalBoat epoxy + Simon's blue pigment (Amir)
     ax.add_patch(plt.Circle((R, R), R, fc=MAPLE, ec="k", lw=0.8))
     for p in ow.o.polys(mv(ball())) + [mv(p) for p in ladder() + circles()]:
         ax.fill(*np.asarray(p.exterior.coords).T, fc=YEL, lw=0)
