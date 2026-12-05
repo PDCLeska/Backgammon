@@ -71,14 +71,62 @@ def outline():
     return g.buffer(NECK_R, 64).buffer(-NECK_R, 64)       # the concave fillets at the neck
 
 
+LETTER_GAP = 1.5                 # Amir, 2026-12-05: no letters touching, no thin wood: at least 1.5 mm of wood between
+                                 # letters (the 2 mm seams held on the maple test); counters under this get filled
+
+
+def glyph(ch, h):
+    """One letter from the font, cap height h, counters as holes, its left edge at x=0."""
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+    fp = FontProperties(fname=o.FONT_FILE)
+    g = Polygon()
+    for r in TextPath((0, 0), ch, size=10, prop=fp).to_polygons():
+        if len(r) > 2:
+            g = g.symmetric_difference(Polygon(r).buffer(0))
+    cap = TextPath((0, 0), "H", size=10, prop=fp).get_extents().height
+    g = affinity.scale(g, h / cap, h / cap, origin=(0, 0))
+    ps = sorted(o.polys(g), key=lambda p: -p.area)       # a letter in pieces ("!"): the bigger piece cut back to
+    for i in range(1, len(ps)):                           #   leave LETTER_GAP of wood to the smaller one
+        ps[0] = ps[0].difference(ps[i].buffer(LETTER_GAP, 32))
+    keep = []                                             # then fill counters (wood islands) too small to keep
+    for p in ps:                                          #   (the notches of N, H stay: wood joined to the rest)
+        keep += [Polygon(q.exterior, [i for i in q.interiors if not Polygon(i).buffer(-LETTER_GAP / 2).is_empty])
+                 for q in o.polys(p)]
+    g = unary_union(keep)
+    return affinity.translate(g, -g.bounds[0], 0) if not g.is_empty else g
+
+
 def name(text=None, h=None, x0=None, y0=None):
-    o.TEXT_H, o.TEXT_X0, o.TEXT_ANGLE = h or TEXT_H, TEXT_X0 if x0 is None else x0, TEXT_ANGLE
-    o.TEXT_Y0 = TEXT_Y0 if y0 is None else y0
-    keep, o.TEXT = o.TEXT, text or TEXT
-    try:
-        return o.text()
-    finally:
-        o.TEXT = keep
+    """The text laid out letter by letter: each letter moved up to the last one until LETTER_GAP of wood is left."""
+    text, h = text or TEXT, h or TEXT_H
+    x0 = TEXT_X0 if x0 is None else x0
+    y0 = TEXT_Y0 if y0 is None else y0
+    out, prev, x = [], None, x0
+    for ch in text:
+        if ch == " ":
+            x += 0.35 * h
+            prev = None
+            continue
+        g = glyph(ch, h)
+        if prev is None:
+            g = affinity.translate(g, x, 0)
+        else:
+            lo, hi = prev.bounds[2] - g.bounds[2], prev.bounds[2] + LETTER_GAP
+            for _ in range(30):                           # the nearest place with LETTER_GAP to the letter before
+                m = (lo + hi) / 2
+                lo, hi = (lo, m) if prev.distance(affinity.translate(g, m, 0)) >= LETTER_GAP else (m, hi)
+            g = affinity.translate(g, hi, 0)
+        out.append(g)
+        prev, x = g, g.bounds[2] + LETTER_GAP
+    return affinity.translate(affinity.rotate(unary_union(out), TEXT_ANGLE, origin=(x0, 0)), 0, y0)
+
+
+def thin_wood(g, w=LETTER_GAP):
+    """The narrowest wood between pockets of g: wood that a w-wide opening removes (0 area = none thinner than w)."""
+    hull = g.convex_hull.buffer(w)
+    wood = hull.difference(g)
+    return wood.difference(wood.buffer(-w / 2 + 0.01, 16).buffer(w / 2 - 0.01, 16)).buffer(-0.05).area
 
 
 def ball_curves():
@@ -434,6 +482,49 @@ def pair_export():
     print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair.png")
 
 
+LETTERS_TEST = (105.0, 45.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
+
+
+def letters_test():
+    """Both names on a scrap piece (layer fill, 2D Pocket FILL_D with the 1 mm end mill), origin front-left."""
+    import ezdxf
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    out = os.path.join(ROOT, "export", "opener_wood")
+    bx, by = LETTERS_TEST
+    a, b = name(), name2()
+    a = affinity.translate(a, (bx - a.bounds[2] - a.bounds[0]) / 2, 31 - a.bounds[1])
+    b = affinity.translate(b, (bx - b.bounds[2] - b.bounds[0]) / 2, 6 - b.bounds[1])
+    g = unary_union([a, b])
+    doc = ezdxf.new(units=4); msp = doc.modelspace()
+    for l in ("blank", "fill"):
+        doc.layers.add(l)
+    ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
+                                               close=True, dxfattribs={"layer": layer})
+    ring(box(0, 0, bx, by).exterior, "blank")
+    for p in o.polys(g.simplify(0.01)):
+        ring(p.exterior, "fill")
+        for i in p.interiors:
+            ring(i, "fill")
+    doc.saveas(os.path.join(out, "letters_test.dxf"))
+    fig, ax = plt.subplots(figsize=(7, 3.2), dpi=140)
+    ax.fill(*np.asarray(box(0, 0, bx, by).exterior.coords).T, fc="#d9b98a", ec="k", lw=0.6)
+    for p in o.polys(g):
+        ax.fill(*np.asarray(p.exterior.coords).T, fc="#f2b41c", lw=0)
+        for i in p.interiors:
+            ax.fill(*np.asarray(i.coords).T, fc="#d9b98a", lw=0)
+    ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title(f"Letters test {bx:g} x {by:g}: layer fill = 2D Pocket {FILL_D:g} deep, 1 mm end mill, origin "
+                 f"front-left; {LETTER_GAP:g} mm wood between letters", fontsize=8)
+    fig.savefig(os.path.join(out, "letters_test.png"), bbox_inches="tight"); plt.close(fig)
+    inside = g.within(box(3, 3, bx - 3, by - 3))
+    ps = o.polys(a) + o.polys(b)
+    gap = min(p.distance(q) for i, p in enumerate(ps) for q in ps[i + 1:])
+    print(f"  export/opener_wood/letters_test.dxf / .png ({bx:g} x {by:g}; on the piece 3 from the edge: "
+          f"{'OK' if inside else 'NO'}; wood between letters at least {gap:.2f}  {'OK' if gap >= LETTER_GAP - 0.01 else 'NO'})")
+
+
 TEST = (90.0, 60.0)              # the test piece in scrap wood (x by y): the ball + "NC" (Amir, 2026-12-03)
 
 
@@ -475,6 +566,8 @@ def test_piece():
 if __name__ == "__main__":
     if "test" in sys.argv[1:]:
         test_piece()
+    if "letters" in sys.argv[1:]:
+        letters_test()
     args = sys.argv[1:] or ["check"]
     if "check" in args:
         check()
