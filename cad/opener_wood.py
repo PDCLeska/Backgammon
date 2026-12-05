@@ -10,7 +10,7 @@ Walnut 19 thick (Amir). Two setups, flipped front to back on the L bracket (as t
     O-flute, reaches 22) with tabs. Everything before the final cut (Amir, 2026-12-03).
 Frame (part): x along (head at +x), y across, centred on the blank; DXFs in each setup's frame as it lies, origin =
 the blank's front-left corner (the bracket corner). Setup 1 is turned over about the x axis: X = x, Y = -y.
-Run from the repo root:  python cad/opener_wood.py [check] [export]
+Run from the repo root:  python cad/opener_wood.py [check] [export] [pair]   (pair = two on Amir's 190 x 140 blank)
 """
 import os, sys
 import numpy as np
@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import opener as o                                     # the font, the traced ball
 from board import CARVERA_X, CARVERA_Y
 
-T = 19.0                         # Amir: walnut ~1.9 cm
+T = 18.5                         # Amir, 2026-12-05: the blank is ~18.5 (was 19)
 LEN = 170.0                      # overall
 HEAD_D = 56.0                    # the round head (the insert is 42: 7 of wood round it)
 HANDLE_W = 36.0
@@ -71,9 +71,13 @@ def outline():
     return g.buffer(NECK_R, 64).buffer(-NECK_R, 64)       # the concave fillets at the neck
 
 
-def name():
-    o.TEXT_H, o.TEXT_X0, o.TEXT_Y0, o.TEXT_ANGLE = TEXT_H, TEXT_X0, TEXT_Y0, TEXT_ANGLE
-    return o.text()
+def name(text=None, h=None, x0=None):
+    o.TEXT_H, o.TEXT_X0, o.TEXT_Y0, o.TEXT_ANGLE = h or TEXT_H, TEXT_X0 if x0 is None else x0, TEXT_Y0, TEXT_ANGLE
+    keep, o.TEXT = o.TEXT, text or TEXT
+    try:
+        return o.text()
+    finally:
+        o.TEXT = keep
 
 
 def ball_curves():
@@ -173,8 +177,8 @@ def swooshes():
     return unary_union(out)
 
 
-def fill():
-    return unary_union([name(), swooshes(), ball()])
+def fill(text=None, h=None, x0=None):
+    return unary_union([name(text, h, x0), swooshes(), ball()])
 
 
 def insert_pocket():
@@ -303,6 +307,109 @@ def export():
     print("  export/opener_wood/opener_wood.png")
 
 
+# --- two openers on one blank (Amir, 2026-12-05): his 190 x 140 x ~18.5 walnut, nested head to tail (the second turned
+# 180 deg, each head beside the other's handle). The first says TEXT, the second TEXT2; ball and swooshes on both.
+PAIR_BLANK = (190.0, 140.0)      # Amir: ~19 x 14 cm (measure it: the DXFs assume this, the flip is about the long edge)
+PAIR_GAP = 10.0                  # between the two outlines (the 6 mm bit + 4)
+TEXT2, TEXT2_H, TEXT2_X0 = "Cheers!", 14.0, -69.0   # Amir: the second one says "Cheers!" (bigger: it's short)
+
+
+def pair_dy():
+    """Centre-to-centre offset across (y) that leaves PAIR_GAP between the two outlines."""
+    a, b = outline(), affinity.rotate(outline(), 180, origin=(0, 0))
+    lo, hi = 0.0, 150.0
+    for _ in range(40):
+        m = (lo + hi) / 2
+        lo, hi = (lo, m) if a.distance(affinity.translate(b, 0, m)) >= PAIR_GAP else (m, hi)
+    return hi
+
+
+def pair_place(g, i):
+    """Part frame -> the pair's frame (centred on the blank): 0 = the first (head +x, at the back), 1 = the second."""
+    dy = pair_dy() / 2
+    return affinity.translate(g, 0, dy) if i == 0 else affinity.translate(affinity.rotate(g, 180, origin=(0, 0)), 0, -dy)
+
+
+def pair_setup(g, back):
+    if back:
+        g = affinity.scale(g, 1, -1, origin=(0, 0))
+    return affinity.translate(g, PAIR_BLANK[0] / 2, PAIR_BLANK[1] / 2)
+
+
+def pair_layers():
+    both = lambda f: unary_union([pair_place(f(i), i) for i in (0, 1)])
+    fills = lambda i: fill() if i == 0 else fill(TEXT2, TEXT2_H, TEXT2_X0)
+    marks = lambda i: unary_union([Point(p).buffer(0.75, 16) for p in screws()])
+    ol = both(lambda i: outline())
+    back = [("insert", both(lambda i: insert_pocket())), ("recess", both(lambda i: recess())),
+            ("screw_marks", both(marks)), ("chamfer", ol)]
+    face = [("fill", both(fills)), ("facing", ol.buffer(FACING_OFF, 64)), ("chamfer", ol), ("outline", ol)]
+    return [(l, pair_setup(g, True)) for l, g in back], [(l, pair_setup(g, False)) for l, g in face], ol
+
+
+def pair_check():
+    _, face, ol = pair_layers()
+    bx, by = PAIR_BLANK
+    a = ol.bounds
+    gap = min(p.distance(q) for i, p in enumerate(o.polys(ol)) for q in o.polys(ol)[i + 1:])
+    room = min(a[0] + bx / 2, bx / 2 - a[2], a[1] + by / 2, by / 2 - a[3])
+    cut_ok = room >= CUT_TOOL / 2 + 3 and gap >= CUT_TOOL + 2
+    fo = ol.buffer(FACING_OFF + CUT_TOOL / 2).within(box(-bx / 2, -by / 2, bx / 2, by / 2))
+    print(f"two openers on {bx:g} x {by:g} x {T:g}: together {a[2] - a[0]:.0f} x {a[3] - a[1]:.0f}, {gap:.1f} between them, "
+          f"{room:.1f} to the blank's edge  {'OK' if cut_ok else 'NO'}; facing on the blank {'OK' if fo else 'NO'}")
+    f2 = fill(TEXT2, TEXT2_H, TEXT2_X0)
+    inside = f2.difference(outline().buffer(-2.5)).area < 0.05
+    nb = name(TEXT2, TEXT2_H, TEXT2_X0).bounds
+    print(f"  second: {TEXT2!r} {nb[2] - nb[0]:.1f} long, {TEXT2_H:g} high, 2.5 inside the edge  {'OK' if inside else 'NO'}")
+    ok = cut_ok and fo and inside
+    return ok
+
+
+def pair_export():
+    import ezdxf
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    out = os.path.join(ROOT, "export", "opener_wood")
+    os.makedirs(out, exist_ok=True)
+    back, face, ol = pair_layers()
+    blank = box(0, 0, *PAIR_BLANK)
+    for fn, layers in (("pair_1_back.dxf", back), ("pair_2_face.dxf", face)):
+        doc = ezdxf.new(units=4); msp = doc.modelspace()
+        ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
+                                                   close=True, dxfattribs={"layer": layer})
+        for layer, g in [("blank", blank)] + layers:
+            doc.layers.add(layer)
+            for p in o.polys(g.simplify(0.01)):
+                ring(p.exterior, layer)
+                for i in p.interiors:
+                    ring(i, layer)
+        doc.saveas(os.path.join(out, fn))
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4.4), dpi=130)
+    WAL, FILL, STEEL = "#6b4226", "#f2b41c", "#c8ccd0"
+    for ax, layers, title in ((axs[0], back, "1 back up (first)"), (axs[1], face, "2 face up (pour, face, chamfer, outline)")):
+        ax.fill(*np.asarray(blank.exterior.coords).T, fc="#e9dcc6", ec="k", lw=0.6)
+        d = dict(layers)
+        for p in o.polys(d["chamfer"]):
+            ax.fill(*np.asarray(p.exterior.coords).T, fc=WAL, ec="#2a180c", lw=0.6)
+        if "fill" in d:
+            for p in o.polys(d["facing"]):
+                ax.plot(*np.asarray(p.exterior.coords).T, "b--", lw=0.6)
+            for p in o.polys(d["fill"]):
+                ax.fill(*np.asarray(p.exterior.coords).T, fc=FILL, lw=0)
+                for i in p.interiors:
+                    ax.fill(*np.asarray(i.coords).T, fc=WAL, lw=0)
+        else:
+            for k, c in (("insert", STEEL), ("recess", "#3a2416")):
+                for p in o.polys(d[k]):
+                    ax.fill(*np.asarray(p.exterior.coords).T, fc=c, ec="#555", lw=0.5)
+        ax.plot(0, 0, "r+", ms=10)
+        ax.set_aspect("equal"); ax.axis("off"); ax.set_title(title, fontsize=9)
+    fig.suptitle(f"Two openers on {PAIR_BLANK[0]:g} x {PAIR_BLANK[1]:g}: origin (red +) = the bracket corner", fontsize=10)
+    fig.savefig(os.path.join(out, "pair.png"), bbox_inches="tight"); plt.close(fig)
+    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair.png")
+
+
 TEST = (90.0, 60.0)              # the test piece in scrap wood (x by y): the ball + "NC" (Amir, 2026-12-03)
 
 
@@ -349,3 +456,6 @@ if __name__ == "__main__":
         check()
     if "export" in args:
         export()
+    if "pair" in args:
+        print("PAIR OK" if pair_check() else "PAIR: SOMETHING TO FIX")
+        pair_export()
