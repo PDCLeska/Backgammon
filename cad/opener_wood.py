@@ -397,6 +397,16 @@ def fill2():
     return unary_union([name2(), mug()])
 
 
+PIN_D, PIN_FIT, PIN_INTO = 4.0, 0.1, 2.5   # as the coaster (pintest.py): the Carvera's 4 mm pins, 4.1 holes, 2.5 into
+                                           #   the spoil board
+PIN_X = (-23.0, 17.0)            # on the flip line (y = 0, centre of the blank), between the two handles (20 of waste
+                                 #   there), not the same distance from the centre: only the right turn fits
+
+
+def pins():
+    return unary_union([Point(x, 0).buffer((PIN_D + PIN_FIT) / 2, 64) for x in PIN_X])
+
+
 def pair_dy():
     """Centre-to-centre offset across (y) that leaves PAIR_GAP between the two outlines."""
     a, b = outline(), affinity.rotate(outline(), 180, origin=(0, 0))
@@ -425,8 +435,9 @@ def pair_layers():
     marks = lambda i: unary_union([Point(p).buffer(0.75, 16) for p in screws()])
     ol = both(lambda i: outline())
     back = [("insert", both(lambda i: insert_pocket())), ("recess", both(lambda i: recess())),
-            ("screw_marks", both(marks)), ("chamfer", ol)]
-    face = [("fill", both(fills)), ("facing", ol.buffer(FACING_OFF, 64)), ("chamfer", ol), ("outline", ol)]
+            ("screw_marks", both(marks)), ("chamfer", ol), ("pins", pins())]
+    face = [("fill", both(fills)), ("facing", ol.buffer(FACING_OFF, 64)), ("chamfer", ol), ("outline", ol),
+            ("pins", pins())]
     return [(l, pair_setup(g, True)) for l, g in back], [(l, pair_setup(g, False)) for l, g in face], ol
 
 
@@ -444,7 +455,12 @@ def pair_check():
     inside = f2.difference(outline().buffer(-2.5)).area < 0.05
     nb = name2().bounds
     print(f"  second: {TEXT2!r} {nb[2] - nb[0]:.1f} long, {TEXT2_H:g} high, centred across ({nb[1]:+.1f} / {nb[3]:+.1f}), 2.5 inside the edge  {'OK' if inside else 'NO'}")
-    ok = cut_ok and fo and inside
+    pc = pins().distance(ol.buffer(FACING_OFF + CUT_TOOL / 2, 64))
+    wrong = min(abs(-a - b) for a in PIN_X for b in PIN_X)
+    print(f"  pins {PIN_D:g} mm at X {', '.join(f'{x + bx / 2:g}' for x in PIN_X)}, Y {by / 2:g} (both setups): clear of "
+          f"the facing and the outline cut by {pc:.1f}; turned the wrong way the holes miss by {wrong:g}  "
+          f"{'OK' if pc > 0.5 and wrong > 5 else 'NO'}; holes {T + PIN_INTO:g} deep (through + {PIN_INTO:g} into the spoil board)")
+    ok = cut_ok and fo and inside and pc > 0.5 and wrong > 5
     return ok
 
 
@@ -494,6 +510,8 @@ def pair_export():
             for k, c in (("insert", STEEL), ("recess", "#3a2416")):
                 for p in o.polys(d[k]):
                     ax.fill(*np.asarray(p.exterior.coords).T, fc=c, ec="#555", lw=0.5)
+        for p in o.polys(d["pins"]):
+            ax.fill(*np.asarray(p.exterior.coords).T, fc="#c33", lw=0)
         ax.plot(0, 0, "r+", ms=10)
         ax.set_aspect("equal"); ax.axis("off"); ax.set_title(title, fontsize=9)
     fig.suptitle(f"Two openers on {PAIR_BLANK[0]:g} x {PAIR_BLANK[1]:g}: origin (red +) = the bracket corner", fontsize=10)
