@@ -502,8 +502,9 @@ def pair_export():
         msp.add_circle(pair_setup(Point(x, 0), False).coords[0], (PIN_D + PIN_FIT) / 2, dxfattribs={"layer": "pins"})
     doc.saveas(os.path.join(out, "pair_pins.dxf"))
     # facing the whole face (Amir, 2026-12-07: the disc wasn't level, so face it all flat before the flip and the
-    # chamfer): a rectangle 2 in from every edge, the 6 mm bit pockets inside it (clear of the L bracket)
-    m = 2.0
+    # chamfer; the back too, after the flip): a rectangle 4 in from every edge (Amir: 3-4 clear of the L bracket), the 6 mm
+    # bit pockets inside it; symmetric, so the same file works face up and back up
+    m = 4.0
     doc = ezdxf.new(units=4); msp = doc.modelspace()
     for l in ("blank", "facing_all"):
         doc.layers.add(l)
