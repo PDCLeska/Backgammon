@@ -41,7 +41,7 @@ cheap stock (pine / MDF) first. Start the next session from `docs/DOCUMENTATION.
   front-left; 200 x 46 left behind it). Font Bangers (`art/fonts/`, OFL). `cad\opener.py check export` -> `export\opener\`. HANDOFF 0b.
 - **Walnut opener with a steel insert** (Amir, 2026-12-03, his picture; replaces the brass bar): 170 long, head 56,
   handle 36 (end R16, Amir 2026-12-07), walnut 19. Face: name + swooshes + traced ball pocketed 1.8 for yellow epoxy (ball reversed: 2 mm wood seams, yellow panels). Back: a
-  bought 40 mm stainless insert (TECARATE kit, wood screws) flush in a pocket, blind cap recess behind it; 4 x 6x3 magnets flush in the handle back (fridge) + 1 at the cap recess floor behind the opening (catches the cap), Amir 2026-12-07. Flip on the
+  bought 40 mm stainless insert (TECARATE kit, wood screws) flush in a pocket, blind cap recess behind it; 4 x 6x3 magnets flush in the handle back (fridge, Amir 2026-12-07). Flip on the
   L bracket. Amir, 2026-12-05: walnut 18.5; **two on his 190 x 140 blank**, nested head to tail, the second says "Cheers!" with a beer mug (3 mm line) instead of the ball (`opener_wood.py pair`). Insert thickness / opening / screw spacing are PLACEHOLDERS until measured. `cad\opener_wood.py check
   export` -> `export\opener_wood\`.
 - Back map: `art/topo.py` (GMRT data -> contours -> `art/back_map.json`, preview png, `export/bg_back_*.dxf`).
