@@ -28,7 +28,7 @@ T = 18.5                         # Amir, 2026-12-05: the blank is ~18.5 (was 19)
 LEN = 170.0                      # overall
 HEAD_D = 56.0                    # the round head (the insert is 42: 7 of wood round it)
 HANDLE_W = 36.0
-HANDLE_R = 10.0                  # the handle's end corners
+HANDLE_R = 10.0                  # the handle's end corners (Amir, 2026-12-07: wants it round; R16 or R18 to choose)
 NECK_R = 10.0                    # the fillet where the handle meets the head (>= the 6 mm bit's radius)
 HEAD_X = LEN / 2 - HEAD_D / 2    # head centre
 
@@ -44,7 +44,7 @@ SCREW_SPAN = 34.0                # PLACEHOLDER: between the two screw holes (acr
 FILL_D = 1.8                     # pocket depth (facing after the pour takes ~0.3: ~1.5 of yellow left)
 TEXT = o.TEXT
 TEXT_H = 12.0                    # cap height (Amir, 2026-12-05: larger, was 9)
-TEXT_X0, TEXT_Y0, TEXT_ANGLE = -LEN / 2 + 6, 0.5, 0.0
+TEXT_X0, TEXT_Y0, TEXT_ANGLE = -LEN / 2 + 6, 0.5, 0.0   # as cut (2026-12-05): do not move
 BALL_D = 46.0                    # the ball on the head
 BALL_STYLE = "panels"            # Amir, 2026-12-03: "reverse it": the seams stay wood, the panels between them are
                                  # pocketed and filled yellow ("lines" = the seams pocketed instead)
