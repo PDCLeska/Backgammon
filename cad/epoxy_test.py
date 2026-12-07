@@ -29,7 +29,7 @@ CIRCLES = [(-28.0, 12.0, 8.0), (28.0, 12.0, 6.0), (-27.0, -9.0, 12.0), (27.0, -9
 TOOL = 1.0                       # 1 mm end mill
 EDGE = 3.0                       # nothing closer than this to the disc's edge
 BRACKET_CLEAR = 2.0              # Amir, 2026-12-07: layer `facing` = a circle the 6 mm O-flute pockets inside (2D Pocket),
-FACING_SHIFT = 2.0               #   the disc's size moved this far away from both bracket arms, so the bit stays
+FACING_SHIFT = 0.0               #   centred on the disc, BRACKET_CLEAR smaller all round (Amir: just room for the bracket)
                                  #   BRACKET_CLEAR from them and runs off the far edges; only thin slivers by the bracket
                                  #   stay unfaced (wood only, no pockets there)
 
