@@ -41,7 +41,7 @@ OPEN_L, OPEN_W, OPEN_R = 30.0, 22.0, 5.0   # PLACEHOLDER: the recess behind its 
 RECESS = 7.0                     # the cap goes this far in behind the insert (blind: the ball stays whole on the front)
 MAGNET_D, MAGNET_T = 6.0, 3.0    # Amir, 2026-12-07: his 6 x 3 discs (from the wave machine), 4 in the back of the handle
 MAGNET_FIT = 0.1                 #   flush, glued (epoxy / CA): to hang it on the fridge (and catch caps)
-MAGNET_X = (-68.0, -44.0, -20.0, 4.0)   # along the handle's centre line, clear of the insert pocket
+MAGNET_X = (-62.0, -38.0, -14.0, 24.0)  # along the handle's centre line; the last one right by the opening catches the cap
 SCREW_SPAN = 34.0                # PLACEHOLDER: between the two screw holes (across the bar, as in the picture)
 
 # the face: pockets for the yellow epoxy
