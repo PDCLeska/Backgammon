@@ -28,6 +28,14 @@ CIRCLES = [(-28.0, 12.0, 8.0), (28.0, 12.0, 6.0), (-27.0, -9.0, 12.0), (27.0, -9
                                  # Amir: a few circles on the sides to practise pouring (x, y, diameter)
 TOOL = 1.0                       # 1 mm end mill
 EDGE = 3.0                       # nothing closer than this to the disc's edge
+BRACKET_CLEAR = 2.0              # Amir, 2026-12-07: layer `facing` = a circle the 6 mm O-flute pockets inside (2D Pocket),
+FACING_SHIFT = 2.0               #   the disc's size moved this far away from both bracket arms, so the bit stays
+                                 #   BRACKET_CLEAR from them and runs off the far edges; only thin slivers by the bracket
+                                 #   stay unfaced (wood only, no pockets there)
+
+
+def facing():
+    return Point(FACING_SHIFT, FACING_SHIFT).buffer(DISC_D / 2 + FACING_SHIFT - BRACKET_CLEAR, 256)
 
 
 def ball():
@@ -58,6 +66,12 @@ def check():
     narrow = min(LADDER)
     print(f"  the {TOOL:g} mm end mill fits the {narrow:g} groove: {'OK' if narrow >= TOOL else 'NO'} "
           f"(the 1 mm groove is one pass, exactly the bit)")
+    fc = facing()
+    inside = g.buffer(0.5).within(fc)
+    share = fc.intersection(Point(0, 0).buffer(R, 256)).area / (np.pi * R * R)
+    print(f"  facing circle {2 * (R + FACING_SHIFT - BRACKET_CLEAR):g} across, centre {R + FACING_SHIFT:g}, {R + FACING_SHIFT:g}: "
+          f"{BRACKET_CLEAR:g} from the bracket, every pocket inside {'OK' if inside else 'NO'}, {100 * share:.0f}% of the disc")
+    ok = ok and inside
     print("ALL OK" if ok else "SOMETHING TO FIX")
     return ok
 
@@ -72,7 +86,7 @@ def export():
     os.makedirs(out, exist_ok=True)
     mv = lambda g: affinity.translate(g, R, R)
     doc = ezdxf.new(units=4); msp = doc.modelspace()
-    for l in ("disc", "ball", "ladder", "circles"):
+    for l in ("disc", "ball", "ladder", "circles", "facing"):
         doc.layers.add(l)
     ring = lambda r, layer: msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(r.coords)[:-1]],
                                                close=True, dxfattribs={"layer": layer})
@@ -85,6 +99,7 @@ def export():
         ring(mv(p).exterior, "ladder")
     for p in circles():
         ring(mv(p).exterior, "circles")
+    ring(mv(facing()).exterior, "facing")
     doc.saveas(os.path.join(out, "epoxy_test.dxf"))
     fig, ax = plt.subplots(figsize=(5, 5), dpi=140)
     MAPLE, YEL = "#e8d3a6", "#1f3f8f"                  # TotalBoat epoxy + Black Diamond pigment, blue (Amir)
