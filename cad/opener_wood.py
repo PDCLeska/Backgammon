@@ -501,6 +501,17 @@ def pair_export():
     for x in PIN_X:
         msp.add_circle(pair_setup(Point(x, 0), False).coords[0], (PIN_D + PIN_FIT) / 2, dxfattribs={"layer": "pins"})
     doc.saveas(os.path.join(out, "pair_pins.dxf"))
+    # facing the whole face (Amir, 2026-12-07: the disc wasn't level, so face it all flat before the flip and the
+    # chamfer): a rectangle 2 in from every edge, the 6 mm bit pockets inside it (clear of the L bracket)
+    m = 2.0
+    doc = ezdxf.new(units=4); msp = doc.modelspace()
+    for l in ("blank", "facing_all"):
+        doc.layers.add(l)
+    bx, by = PAIR_BLANK
+    msp.add_lwpolyline([(0, 0), (bx, 0), (bx, by), (0, by)], close=True, dxfattribs={"layer": "blank"})
+    msp.add_lwpolyline([(m, m), (bx - m, m), (bx - m, by - m), (m, by - m)], close=True,
+                       dxfattribs={"layer": "facing_all"})
+    doc.saveas(os.path.join(out, "pair_facing_all.dxf"))
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.4), dpi=130)
     WAL, FILL, STEEL = "#6b4226", "#f2b41c", "#c8ccd0"
     for ax, layers, title in ((axs[0], back, "1 back up (first)"), (axs[1], face, "2 face up (pour, face, chamfer, outline)")):
@@ -525,7 +536,7 @@ def pair_export():
         ax.set_aspect("equal"); ax.axis("off"); ax.set_title(title, fontsize=9)
     fig.suptitle(f"Two openers on {PAIR_BLANK[0]:g} x {PAIR_BLANK[1]:g}: origin (red +) = the bracket corner", fontsize=10)
     fig.savefig(os.path.join(out, "pair.png"), bbox_inches="tight"); plt.close(fig)
-    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair_pins.dxf, pair.png")
+    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair_pins.dxf, pair_facing_all.dxf, pair.png")
 
 
 LETTERS_TEST = (118.0, 48.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
