@@ -42,6 +42,8 @@ RECESS = 7.0                     # the cap goes this far in behind the insert (b
 MAGNET_D, MAGNET_T = 6.0, 3.0    # Amir, 2026-12-07: his 6 x 3 discs (from the wave machine), 4 in the back of the handle
 MAGNET_FIT = 0.1                 #   flush, glued (epoxy / CA): to hang it on the fridge (and catch caps)
 MAGNET_X = (-62.0, -38.0, -14.0, 24.0)  # along the handle's centre line; the last one right by the opening catches the cap
+CAP_MAGNETS = 1                  # Amir, 2026-12-07: a 6 x 3 at the floor of the cap recess, seen through the insert's
+                                 #   opening: the cap pops off onto it (2 stacked = stronger, but thin wood under the ball)
 SCREW_SPAN = 34.0                # PLACEHOLDER: between the two screw holes (across the bar, as in the picture)
 
 # the face: pockets for the yellow epoxy
@@ -257,6 +259,10 @@ def magnets():
     return unary_union([Point(x, 0).buffer((MAGNET_D + MAGNET_FIT) / 2, 64) for x in MAGNET_X])
 
 
+def cap_magnet():
+    return Point(HEAD_X, 0).buffer((MAGNET_D + MAGNET_FIT) / 2, 64)
+
+
 def screws():
     return [(HEAD_X, -SCREW_SPAN / 2), (HEAD_X, SCREW_SPAN / 2)]
 
@@ -291,6 +297,12 @@ def check():
           f"{mg.distance(ol.exterior):.1f} from the edge, {mg.distance(insert_pocket()):.1f} from the insert, "
           f"{T - MAGNET_T - FILL_D:.1f} of wood to the face's pockets  {'OK' if m_ok else 'NO'}")
     ok &= m_ok
+    c0 = INSERT_T + RECESS
+    c1 = c0 + CAP_MAGNETS * MAGNET_T
+    c_ok = T - c1 - FILL_D >= 3 and cap_magnet().within(recess())
+    print(f"  cap magnet: {CAP_MAGNETS} x {MAGNET_D:g} x {MAGNET_T:g} in the recess floor, pocket {MAGNET_D + MAGNET_FIT:.1f} from "
+          f"{c0:.1f} to {c1:.1f} deep; wood left under the ball's pockets {T - c1 - FILL_D:.1f}  {'OK' if c_ok else 'NO'}")
+    ok &= c_ok
     # face: inside the outline with room, the 1 mm end mill reaches
     f = fill()
     room = ol.buffer(-2.5)
@@ -338,7 +350,7 @@ def export():
     marks = unary_union([Point(p).buffer(0.75, 16) for p in screws()])
     dxf("opener_wood_1_back.dxf", [("blank", blank), ("insert", to_setup(insert_pocket(), True)),
                                    ("recess", to_setup(recess(), True)), ("screw_marks", to_setup(marks, True)),
-                                   ("magnets", to_setup(magnets(), True)),
+                                   ("magnets", to_setup(magnets(), True)), ("cap_magnet", to_setup(cap_magnet(), True)),
                                    ("chamfer", to_setup(outline(), True))])
     dxf("opener_wood_2_face.dxf", [("blank", blank), ("fill", to_setup(fill(), False)),
                                    ("facing", to_setup(outline().buffer(FACING_OFF, 64), False)),
@@ -356,6 +368,7 @@ def export():
     body -= extrude(face(recess()), INSERT_T + RECESS, dir=(0, 0, 1))
     for p in polys(magnets()):
         body -= extrude(face(p), MAGNET_T, dir=(0, 0, 1))
+    body -= extrude(face(cap_magnet()), INSERT_T + RECESS + CAP_MAGNETS * MAGNET_T, dir=(0, 0, 1))
     export_step(body, os.path.join(out, "opener_wood.step"))
     export_stl(body, os.path.join(out, "opener_wood.stl"), tolerance=0.02, angular_tolerance=0.1)
     print(f"  export/opener_wood/opener_wood.step / .stl, valid: {body.is_valid}")
@@ -452,7 +465,8 @@ def pair_layers():
     marks = lambda i: unary_union([Point(p).buffer(0.75, 16) for p in screws()])
     ol = both(lambda i: outline())
     back = [("insert", both(lambda i: insert_pocket())), ("recess", both(lambda i: recess())),
-            ("screw_marks", both(marks)), ("magnets", both(lambda i: magnets())), ("chamfer", ol), ("pins", pins())]
+            ("screw_marks", both(marks)), ("magnets", both(lambda i: magnets())),
+            ("cap_magnet", both(lambda i: cap_magnet())), ("chamfer", ol), ("pins", pins())]
     face = [("fill", both(fills)), ("facing", ol.buffer(FACING_OFF, 64)), ("chamfer", ol), ("outline", ol),
             ("pins", pins())]
     return [(l, pair_setup(g, True)) for l, g in back], [(l, pair_setup(g, False)) for l, g in face], ol
@@ -545,7 +559,7 @@ def pair_export():
                 for i in p.interiors:
                     ax.fill(*np.asarray(i.coords).T, fc=WAL, lw=0)
         else:
-            for k, c in (("insert", STEEL), ("recess", "#3a2416"), ("magnets", "#888")):
+            for k, c in (("insert", STEEL), ("recess", "#3a2416"), ("magnets", "#888"), ("cap_magnet", "#888")):
                 for p in o.polys(d[k]):
                     ax.fill(*np.asarray(p.exterior.coords).T, fc=c, ec="#555", lw=0.5)
         for p in o.polys(d["pins"]):
