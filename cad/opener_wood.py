@@ -28,7 +28,8 @@ T = 18.5                         # Amir, 2026-12-05: the blank is ~18.5 (was 19)
 LEN = 170.0                      # overall
 HEAD_D = 56.0                    # the round head (the insert is 42: 7 of wood round it)
 HANDLE_W = 36.0
-HANDLE_R = 10.0                  # the handle's end corners (Amir, 2026-12-07: wants it round; R16 or R18 to choose)
+HANDLE_R = 16.0                  # the handle's end: round with a 4 mm flat at the tip (Amir, 2026-12-07; was 10): the N
+                                 #   (cut 2026-12-05) stays 3 from the edge
 NECK_R = 10.0                    # the fillet where the handle meets the head (>= the 6 mm bit's radius)
 HEAD_X = LEN / 2 - HEAD_D / 2    # head centre
 
