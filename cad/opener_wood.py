@@ -513,6 +513,12 @@ def pair_export():
     for x in PIN_X:
         msp.add_circle(pair_setup(Point(x, 0), False).coords[0], (PIN_D + PIN_FIT) / 2, dxfattribs={"layer": "pins"})
     doc.saveas(os.path.join(out, "pair_pins.dxf"))
+    # the face chamfer alone (Amir, 2026-12-08: after the facing): the two outlines, in place on the face setup
+    doc = ezdxf.new(units=4); msp = doc.modelspace(); doc.layers.add("chamfer")
+    for p in o.polys(dict(face)["chamfer"].simplify(0.01)):
+        msp.add_lwpolyline([(round(x, 4), round(y, 4)) for x, y in np.asarray(p.exterior.coords)[:-1]], close=True,
+                           dxfattribs={"layer": "chamfer"})
+    doc.saveas(os.path.join(out, "pair_chamfer.dxf"))
     # facing the whole face (Amir, 2026-12-07: the disc wasn't level, so face it all flat before the flip and the
     # chamfer; the back too, after the flip): a rectangle 4 in from every edge (Amir: 3-4 clear of the L bracket), the 6 mm
     # bit pockets inside it; symmetric, so the same file works face up and back up
@@ -549,7 +555,7 @@ def pair_export():
         ax.set_aspect("equal"); ax.axis("off"); ax.set_title(title, fontsize=9)
     fig.suptitle(f"Two openers on {PAIR_BLANK[0]:g} x {PAIR_BLANK[1]:g}: origin (red +) = the bracket corner", fontsize=10)
     fig.savefig(os.path.join(out, "pair.png"), bbox_inches="tight"); plt.close(fig)
-    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair_pins.dxf, pair_facing_all.dxf, pair.png")
+    print("  export/opener_wood/pair_1_back.dxf, pair_2_face.dxf, pair_letters.dxf, pair_pins.dxf, pair_chamfer.dxf, pair_facing_all.dxf, pair.png")
 
 
 LETTERS_TEST = (118.0, 48.0)     # Amir, 2026-12-05: both names alone on scrap, to try the letters first
