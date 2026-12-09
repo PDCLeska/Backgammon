@@ -33,10 +33,10 @@ HANDLE_R = 16.0                  # the handle's end: round with a 4 mm flat at t
 NECK_R = 10.0                    # the fillet where the handle meets the head (>= the 6 mm bit's radius)
 HEAD_X = LEN / 2 - HEAD_D / 2    # head centre
 
-# the insert (TECARATE listing: 1.65" across; the rest are PLACEHOLDERS until Amir measures it)
+# the insert (TECARATE kit): diameter and thickness measured by Amir, opening and screws traced from his scan
 INSERT_D = 39.5                  # Amir, 2026-12-09: 39.5 (measured on the insert; was 40 from the listing)
 INSERT_FIT = 0.2                 # pocket this much bigger (milled holes come out small)
-INSERT_T = 1.6                   # PLACEHOLDER: its thickness (measure): the pocket's depth, flush
+INSERT_T = 1.85                  # measured (Amir, 2026-12-09): the pocket's depth, flush
 # the opening and the screw holes: from Amir's scan (2026-12-09), insert_scan() below
 RECESS = 7.0                     # the cap goes this far in behind the insert (blind: the ball stays whole on the front)
 
@@ -388,7 +388,7 @@ def check():
     print(f"  facing: outline + {FACING_OFF:g} (the 6 mm bit reaches {FACING_OFF + CUT_TOOL / 2:g} past the edge), on the "
           f"blank: {'OK' if inb else 'NO'}; chamfer {EDGE_CH:g} both sides (on line, 90 deg V-bit)")
     ok &= inb
-    print("  PLACEHOLDERS until the insert is measured: thickness, opening, screw spacing")
+    print(f"  insert: {INSERT_D:g} across, {INSERT_T:g} thick (measured), opening + screws from the scan")
     print("ALL OK" if ok else "SOMETHING TO FIX")
     return ok
 

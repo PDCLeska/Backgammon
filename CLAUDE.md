@@ -42,7 +42,7 @@ cheap stock (pine / MDF) first. Start the next session from `docs/DOCUMENTATION.
 - **Walnut opener with a steel insert** (Amir, 2026-12-03, his picture; replaces the brass bar): 170 long, head 56,
   handle 36 (end R16, Amir 2026-12-07), walnut 19. Face: name + swooshes + traced ball pocketed 1.8 for yellow epoxy (ball reversed: 2 mm wood seams, yellow panels). Back: a
   bought 40 mm stainless insert (TECARATE kit, wood screws) flush in a pocket, blind cap recess behind it. Flip on the
-  L bracket. Amir, 2026-12-05: walnut 18.5; **two on his 190 x 140 blank**, nested head to tail, the second says "Cheers!" with a beer mug (3 mm line) instead of the ball, and 3 x 6x3 fridge magnets in its handle back (`opener_wood.py pair`). Insert: 39.5 measured; opening + screws traced from his scan (art/insert_scan.jpg, check picture export/opener_wood/insert_check.png), lip toward the handle; thickness still a PLACEHOLDER. `cad\opener_wood.py check
+  L bracket. Amir, 2026-12-05: walnut 18.5; **two on his 190 x 140 blank**, nested head to tail, the second says "Cheers!" with a beer mug (3 mm line) instead of the ball, and 3 x 6x3 fridge magnets in its handle back (`opener_wood.py pair`). Insert: 39.5 measured; opening + screws traced from his scan (art/insert_scan.jpg, check picture export/opener_wood/insert_check.png), lip toward the handle; thickness 1.85 measured. `cad\opener_wood.py check
   export` -> `export\opener_wood\`.
 - Back map: `art/topo.py` (GMRT data -> contours -> `art/back_map.json`, preview png, `export/bg_back_*.dxf`).
 - Viewer: `review\serve.py --port=8771` -> http://localhost:8771/review/ (rebuilds on save; fold slider, Carvera bed outline).
