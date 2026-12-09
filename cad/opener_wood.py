@@ -274,13 +274,25 @@ def insert_scan():
     f = ndimage.gaussian_filter(holes[0].astype(float), 1.0)
     ring = max(contourpy.contour_generator(z=f).lines(0.5), key=len)
     opening = Polygon([part(x, y) for x, y in ring]).buffer(0).simplify(0.05)
-    def rim_centre(m):                                    # the countersink's outer rim against the dark plate: a
-        edge = m & ~ndimage.binary_erosion(m)             #   least-squares circle through it (the shine inside the
-        yy, xx = np.nonzero(edge)                         #   countersink pulls a plain centroid off centre)
-        A = np.c_[2 * xx, 2 * yy, np.ones(len(xx))]
-        ex, ey, _ = np.linalg.lstsq(A, xx ** 2 + yy ** 2, rcond=None)[0]
-        return ex, ey
-    scr = [part(*rim_centre(ndimage.binary_fill_holes(m))) for m in holes[1:3]]
+    g = np.asarray(Image.open(INSERT_SCAN).convert("L")).astype(float)
+    def hole_centre(m):                                   # the through hole = the paper seen through it: a grey disc
+        yy, xx = np.nonzero(m)                            #   (180-240), darker than the countersink's shine (> 240);
+        cy0, cx0 = int(yy.mean()) + y0, int(xx.mean()) + x0   # a circle fitted to its edge (Amir, 2026-12-09: the
+        w = g[cy0 - 40:cy0 + 40, cx0 - 40:cx0 + 40]       #   shine pulled the first fits off centre)
+        d = ndimage.binary_opening((w > 180) & (w < 240), np.ones((3, 3)))
+        lb, k = ndimage.label(d)
+        b = ndimage.binary_fill_holes(lb == 1 + int(np.argmax(ndimage.sum(d, lb, range(1, k + 1)))))
+        ey, ex = np.nonzero(b & ~ndimage.binary_erosion(b))
+        A = np.c_[2 * ex, 2 * ey, np.ones(len(ex))]
+        fx, fy, c = np.linalg.lstsq(A, ex ** 2 + ey ** 2, rcond=None)[0]
+        insert_scan.hole_d = 2 * np.sqrt(c + fx ** 2 + fy ** 2) * s
+        return fx + cx0 - 40 - x0, fy + cy0 - 40 - y0
+    scr = [part(*hole_centre(m)) for m in holes[1:3]]
+    c = np.array([HEAD_X, 0.0])                           # the two holes are made symmetric about the insert's centre:
+    p1, p2 = np.array(scr[0]) - c, np.array(scr[1]) - c   #   the fit lands within 0.1 of that (Amir's marks 0.3)
+    u = (p1 - p2) / np.hypot(*(p1 - p2))
+    r = (np.hypot(*p1) + np.hypot(*p2)) / 2
+    scr = [tuple(c + r * u), tuple(c - r * u)]
     def back(x, y):                                       # part frame -> scan pixel (for the check picture)
         X, Y = x - HEAD_X, -y
         u, v = -Y, X
