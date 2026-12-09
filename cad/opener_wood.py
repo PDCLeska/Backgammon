@@ -241,16 +241,20 @@ def fill(text=None, h=None, x0=None):
     return unary_union([name(text, h, x0), swooshes(), ball()])
 
 
-INSERT_SCAN = os.path.join(ROOT, "art", "insert_scan.jpg")   # Amir's flatbed scan of the insert, face on the glass
-INSERT_SCAN_BOX = (0, 1300, 600, None)   # rows, columns (y0, x0, y1, x1) of the scan that hold the insert
+INSERT_SCAN = os.path.join(ROOT, "art", "insert_scan_back.jpg")   # Amir's flatbed scan of the insert, inner (flat)
+                                   #   side on the glass (2026-12-09: no countersink shine; the first scan, face down, is
+                                   #   art/insert_scan.jpg)
+INSERT_SCAN_BOX = (0, 1000, 600, None)   # rows, columns (y0, x0, y1, x1) of the scan that hold the insert
+INSERT_SCAN_TURN = 302.5   # deg: the opening traced here, mirrored and turned by this, lies on the first scan's (fit to
+                           #   0.5 deg), so the lip ends up where it was: toward the handle
 RECESS_OFF = 1.0                 # the cap recess = the scanned opening grown by this (clears the bent lip)
 
 
 def insert_scan():
     """The insert from the scan, scaled so it is INSERT_D across: (opening polygon, [screw hole centres]) in the part
-    frame, centred on the head. The scan shows the insert's face as seen from outside = the opener's back seen from
-    behind; turned so the lip (the bent tongue, at the bottom of the scan) faces the handle (-x), then
-    mirrored into the part frame (seen from the face)."""
+    frame, centred on the head. The scan shows the insert's inner side = the opener's back seen from the face side,
+    so it is only turned (no mirror): the lip (the bent tongue) toward the handle (-x). Lift the handle: the plate on
+    the tip side presses the cap top, the lip pulls the cap's edge up, as a church key."""
     from PIL import Image
     from scipy import ndimage
     import contourpy
@@ -265,37 +269,31 @@ def insert_scan():
     lab2, n2 = ndimage.label(full & ~disc)
     holes = [lab2 == i for i in range(1, n2 + 1) if (lab2 == i).sum() > 20]
     holes.sort(key=lambda m: -m.sum())
+    t = np.radians(INSERT_SCAN_TURN)
+    # scan (u right, v up, mm) -> mirror u -> turn t -> first scan frame (u', v') -> part (x - HEAD_X, y) = (v', u')
+    M = np.array([[0, 1], [1, 0]]) @ np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]) @ np.diag([-1, 1])
     def part(px, py):                                     # scan pixel -> part frame (mm)
-        u, v = (px - cx) * s, -(py - cy) * s              # scan, y up
-        X, Y = v, -u                                      # turned: the lip (scan -v) -> -X, toward the handle (lift the
-                                                          #   handle: the plate on the tip side presses the cap top, the
-                                                          #   lip pulls the cap's edge up, as a church key)
-        return HEAD_X + X, -Y                             # back seen from behind -> part frame (mirror y)
+        X, Y = M @ [(px - cx) * s, -(py - cy) * s]
+        return HEAD_X + X, Y
     f = ndimage.gaussian_filter(holes[0].astype(float), 1.0)
     ring = max(contourpy.contour_generator(z=f).lines(0.5), key=len)
     opening = Polygon([part(x, y) for x, y in ring]).buffer(0).simplify(0.05)
-    g = np.asarray(Image.open(INSERT_SCAN).convert("L")).astype(float)
-    def hole_centre(m):                                   # the through hole = the paper seen through it: a grey disc
-        yy, xx = np.nonzero(m)                            #   (180-240), darker than the countersink's shine (> 240);
-        cy0, cx0 = int(yy.mean()) + y0, int(xx.mean()) + x0   # a circle fitted to its edge (Amir, 2026-12-09: the
-        w = g[cy0 - 40:cy0 + 40, cx0 - 40:cx0 + 40]       #   shine pulled the first fits off centre)
-        d = ndimage.binary_opening((w > 180) & (w < 240), np.ones((3, 3)))
-        lb, k = ndimage.label(d)
-        b = ndimage.binary_fill_holes(lb == 1 + int(np.argmax(ndimage.sum(d, lb, range(1, k + 1)))))
-        ey, ex = np.nonzero(b & ~ndimage.binary_erosion(b))
+    def hole_centre(m):                                   # flat side: the hole is a clean white disc; circle fit to its edge
+        ey, ex = np.nonzero(m & ~ndimage.binary_erosion(m))
         A = np.c_[2 * ex, 2 * ey, np.ones(len(ex))]
         fx, fy, c = np.linalg.lstsq(A, ex ** 2 + ey ** 2, rcond=None)[0]
         insert_scan.hole_d = 2 * np.sqrt(c + fx ** 2 + fy ** 2) * s
-        return fx + cx0 - 40 - x0, fy + cy0 - 40 - y0
+        return fx, fy
     scr = [part(*hole_centre(m)) for m in holes[1:3]]
-    c = np.array([HEAD_X, 0.0])                           # the two holes are made symmetric about the insert's centre:
-    p1, p2 = np.array(scr[0]) - c, np.array(scr[1]) - c   #   the fit lands within 0.1 of that (Amir's marks 0.3)
+    c = np.array([HEAD_X, 0.0])                           # the two holes are made symmetric about the insert's centre
+    p1, p2 = np.array(scr[0]) - c, np.array(scr[1]) - c
+    insert_scan.asym = np.hypot(*(p1 + p2)) / 2           # how far the fit was off that (mm)
     u = (p1 - p2) / np.hypot(*(p1 - p2))
     r = (np.hypot(*p1) + np.hypot(*p2)) / 2
     scr = [tuple(c + r * u), tuple(c - r * u)]
+    Mi = np.linalg.inv(M)
     def back(x, y):                                       # part frame -> scan pixel (for the check picture)
-        X, Y = x - HEAD_X, -y
-        u, v = -Y, X
+        u, v = Mi @ [x - HEAD_X, y]
         return cx + u / s + x0, cy - v / s + y0
     insert_scan.back = back
     return opening, scr
