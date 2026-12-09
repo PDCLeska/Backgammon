@@ -37,9 +37,8 @@ HEAD_X = LEN / 2 - HEAD_D / 2    # head centre
 INSERT_D = 39.5                  # Amir, 2026-12-09: 39.5 (measured on the insert; was 40 from the listing)
 INSERT_FIT = 0.2                 # pocket this much bigger (milled holes come out small)
 INSERT_T = 1.6                   # PLACEHOLDER: its thickness (measure): the pocket's depth, flush
-OPEN_L, OPEN_W, OPEN_R = 30.0, 22.0, 5.0   # PLACEHOLDER: the recess behind its opening (a bit bigger than the opening)
+# the opening and the screw holes: from Amir's scan (2026-12-09), insert_scan() below
 RECESS = 7.0                     # the cap goes this far in behind the insert (blind: the ball stays whole on the front)
-SCREW_SPAN = 34.0                # PLACEHOLDER: between the two screw holes (across the bar, as in the picture)
 
 # the face: pockets for the yellow epoxy
 FILL_D = 1.8                     # pocket depth (facing after the pour takes ~0.3: ~1.5 of yellow left)
@@ -242,16 +241,96 @@ def fill(text=None, h=None, x0=None):
     return unary_union([name(text, h, x0), swooshes(), ball()])
 
 
+INSERT_SCAN = os.path.join(ROOT, "art", "insert_scan.jpg")   # Amir's flatbed scan of the insert, face on the glass
+INSERT_SCAN_BOX = (0, 1300, 600, None)   # rows, columns (y0, x0, y1, x1) of the scan that hold the insert
+RECESS_OFF = 1.0                 # the cap recess = the scanned opening grown by this (clears the bent lip)
+
+
+def insert_scan():
+    """The insert from the scan, scaled so it is INSERT_D across: (opening polygon, [screw hole centres]) in the part
+    frame, centred on the head. The scan shows the insert's face as seen from outside = the opener's back seen from
+    behind; turned so the lip (the bent tongue, at the bottom of the scan) faces the handle (-x), then
+    mirrored into the part frame (seen from the face)."""
+    from PIL import Image
+    from scipy import ndimage
+    import contourpy
+    y0, x0, y1, x1 = INSERT_SCAN_BOX
+    a = np.asarray(Image.open(INSERT_SCAN).convert("L")).astype(float)[y0:y1, x0:x1]
+    dark = a < 128
+    lab, n = ndimage.label(dark)
+    disc = lab == 1 + int(np.argmax(ndimage.sum(dark, lab, range(1, n + 1))))
+    full = ndimage.binary_fill_holes(disc)
+    cy, cx = ndimage.center_of_mass(full)
+    s = INSERT_D / (2 * np.sqrt(full.sum() / np.pi))      # mm per pixel
+    lab2, n2 = ndimage.label(full & ~disc)
+    holes = [lab2 == i for i in range(1, n2 + 1) if (lab2 == i).sum() > 20]
+    holes.sort(key=lambda m: -m.sum())
+    def part(px, py):                                     # scan pixel -> part frame (mm)
+        u, v = (px - cx) * s, -(py - cy) * s              # scan, y up
+        X, Y = v, -u                                      # turned: the lip (scan -v) -> -X, toward the handle (lift the
+                                                          #   handle: the plate on the tip side presses the cap top, the
+                                                          #   lip pulls the cap's edge up, as a church key)
+        return HEAD_X + X, -Y                             # back seen from behind -> part frame (mirror y)
+    f = ndimage.gaussian_filter(holes[0].astype(float), 1.0)
+    ring = max(contourpy.contour_generator(z=f).lines(0.5), key=len)
+    opening = Polygon([part(x, y) for x, y in ring]).buffer(0).simplify(0.05)
+    def rim_centre(m):                                    # the countersink's outer rim against the dark plate: a
+        edge = m & ~ndimage.binary_erosion(m)             #   least-squares circle through it (the shine inside the
+        yy, xx = np.nonzero(edge)                         #   countersink pulls a plain centroid off centre)
+        A = np.c_[2 * xx, 2 * yy, np.ones(len(xx))]
+        ex, ey, _ = np.linalg.lstsq(A, xx ** 2 + yy ** 2, rcond=None)[0]
+        return ex, ey
+    scr = [part(*rim_centre(ndimage.binary_fill_holes(m))) for m in holes[1:3]]
+    def back(x, y):                                       # part frame -> scan pixel (for the check picture)
+        X, Y = x - HEAD_X, -y
+        u, v = -Y, X
+        return cx + u / s + x0, cy - v / s + y0
+    insert_scan.back = back
+    return opening, scr
+
+
+def insert_overlay(path):
+    """The scan with what the files cut drawn on it, mapped back through the same transform: the pocket circle, the
+    screw marks, the opening as traced, the recess."""
+    from PIL import Image
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    opening, scr = insert_scan()
+    bk = insert_scan.back
+    img = np.asarray(Image.open(INSERT_SCAN).convert("RGB"))
+    y0, x0, y1, x1 = INSERT_SCAN_BOX
+    cx, cy = bk(HEAD_X, 0)
+    r = (INSERT_D / 2) * np.hypot(*np.subtract(bk(HEAD_X + 10, 0), (cx, cy))) / 10   # in pixels
+    fig, ax = plt.subplots(figsize=(6, 6), dpi=150)
+    ax.imshow(img)
+    line = lambda g, **k: ax.plot(*np.array([bk(x, y) for x, y in np.asarray(g.exterior.coords)]).T, **k)
+    line(insert_pocket(), color="lime", lw=1.2, label=f"pocket {INSERT_D + INSERT_FIT:g}")
+    line(opening, color="red", lw=1, label="opening (traced)")
+    line(recess(), color="orange", lw=1, ls="--", label=f"recess (+{RECESS_OFF:g})")
+    for p in scr:
+        line(Point(p).buffer(1.0, 32), color="cyan", lw=1.2)
+        ax.plot(*bk(*p), "c+", ms=8)
+    ax.plot([], [], color="cyan", label="screw pilot 2")
+    ax.set_xlim(cx - r * 1.25, cx + r * 1.25); ax.set_ylim(cy + r * 1.25, cy - r * 1.25); ax.axis("off")
+    d = np.hypot(*np.subtract(*scr))
+    ax.set_title(f"Insert scan + what gets cut: screws {d:.1f} apart, opening "
+                 f"{np.ptp(np.asarray(opening.exterior.coords)[:, 0]):.1f} x "
+                 f"{np.ptp(np.asarray(opening.exterior.coords)[:, 1]):.1f}", fontsize=8)
+    ax.legend(fontsize=6, loc="lower left")
+    fig.savefig(path, bbox_inches="tight"); plt.close(fig)
+
+
 def insert_pocket():
     return Point(HEAD_X, 0).buffer((INSERT_D + INSERT_FIT) / 2, 128)
 
 
 def recess():
-    return rrect(HEAD_X - OPEN_L / 2, -OPEN_W / 2, HEAD_X + OPEN_L / 2, OPEN_W / 2, OPEN_R)
+    return insert_scan()[0].buffer(RECESS_OFF, 32)
 
 
 def screws():
-    return [(HEAD_X, -SCREW_SPAN / 2), (HEAD_X, SCREW_SPAN / 2)]
+    return insert_scan()[1]
 
 
 def to_setup(g, back):
@@ -268,14 +347,17 @@ def check():
     print(f"walnut opener {LEN:g} x {HEAD_D:g} (handle {HANDLE_W:g}) x {T:g}; smallest blank {bx:.0f} x {by:.0f}; "
           f"bed {CARVERA_X:.0f} x {CARVERA_Y:.0f}: {'OK' if bx < CARVERA_X and by < CARVERA_Y else 'NO'}")
     # back: insert pocket inside the head with wood round it; recess inside the insert; wood left behind the ball
+    opening, scr = insert_scan()
     rim = (HEAD_D - INSERT_D) / 2
     left = T - INSERT_T - RECESS - FILL_D
     print(f"  back: insert pocket {INSERT_D + INSERT_FIT:.1f} x {INSERT_T:g} deep (wood round it {rim:.1f}); cap recess "
-          f"{OPEN_L:g} x {OPEN_W:g}, {INSERT_T + RECESS:.1f} deep; wood left between it and the ball's lines "
+          f"(opening + {RECESS_OFF:g}) {np.ptp(np.asarray(recess().exterior.coords)[:, 0]):.1f} x "
+          f"{np.ptp(np.asarray(recess().exterior.coords)[:, 1]):.1f}, {INSERT_T + RECESS:.1f} deep; wood left between it and the ball's lines "
           f"{left:.1f}  {'OK' if rim >= 5 and left >= 5 else 'NO'}")
     ok &= rim >= 5 and left >= 5
     sc = max(Point(p).distance(insert_pocket().exterior) for p in screws())
-    print(f"  screws {SCREW_SPAN:g} apart, inside the insert; screw 10 long in {T - INSERT_T:.1f} of wood  "
+    print(f"  screws {np.hypot(*np.subtract(*scr)):.1f} apart (scan), {min(Point(p).distance(recess()) for p in scr) - 1:.1f} of "
+          f"wood from a 2 mm pilot to the recess; screw 10 long in {T - INSERT_T:.1f} of wood  "
           f"{'OK' if T - INSERT_T > 11 else 'NO'}")
     ok &= T - INSERT_T > 11
     # face: inside the outline with room, the 1 mm end mill reaches
@@ -343,6 +425,8 @@ def export():
     export_step(body, os.path.join(out, "opener_wood.step"))
     export_stl(body, os.path.join(out, "opener_wood.stl"), tolerance=0.02, angular_tolerance=0.1)
     print(f"  export/opener_wood/opener_wood.step / .stl, valid: {body.is_valid}")
+    insert_overlay(os.path.join(out, "insert_check.png"))
+    print("  export/opener_wood/insert_check.png (the scan with the cuts drawn on it)")
     # preview: face and back, as seen
     fig, axs = plt.subplots(2, 1, figsize=(9, 7.5), dpi=130)
     WAL, YEL, STEEL = "#6b4226", "#f2b41c", "#c8ccd0"
