@@ -245,6 +245,7 @@ INSERT_SCAN = os.path.join(ROOT, "art", "insert_scan_back.jpg")   # Amir's flatb
                                    #   side on the glass (2026-12-09: no countersink shine; the first scan, face down, is
                                    #   art/insert_scan.jpg)
 INSERT_SCAN_BOX = (0, 1000, 600, None)   # rows, columns (y0, x0, y1, x1) of the scan that hold the insert
+OPENING_SMOOTH = 1.0   # mm: the traced opening smoothed this much (pixel steps out)
 INSERT_SCAN_TURN = 302.5   # deg: the opening traced here, mirrored and turned by this, lies on the first scan's (fit to
                            #   0.5 deg), so the lip ends up where it was: toward the handle
 RECESS_OFF = 1.0                 # the cap recess = the scanned opening grown by this (clears the bent lip)
@@ -272,12 +273,27 @@ def insert_scan():
     t = np.radians(INSERT_SCAN_TURN)
     # scan (u right, v up, mm) -> mirror u -> turn t -> first scan frame (u', v') -> part (x - HEAD_X, y) = (v', u')
     M = np.array([[0, 1], [1, 0]]) @ np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]) @ np.diag([-1, 1])
+    f = ndimage.gaussian_filter(holes[0].astype(float), 1.0)
+    ring = max(contourpy.contour_generator(z=f).lines(0.5), key=len)
+    ring = ring[:-1] if np.allclose(ring[0], ring[-1]) else ring
+    seg = np.hypot(*np.diff(np.vstack([ring, ring[:1]]), axis=0).T)   # smooth: resample every 0.05 mm along the line,
+    at = np.r_[0, np.cumsum(seg)]                                      #   then a round (wrapping) Gaussian of
+    k = np.arange(0, at[-1], 0.05 / s)                                 #   OPENING_SMOOTH mm: the pixel steps go,
+    closed = np.vstack([ring, ring[:1]])                               #   the corners stay
+    ring = np.c_[np.interp(k, at, closed[:, 0]), np.interp(k, at, closed[:, 1])]
+    ring = ndimage.gaussian_filter1d(ring, OPENING_SMOOTH / 0.05, axis=0, mode="wrap")
+    insert_scan.smooth_dev = Polygon(ring).hausdorff_distance(Polygon(closed)) * s
     def part(px, py):                                     # scan pixel -> part frame (mm)
         X, Y = M @ [(px - cx) * s, -(py - cy) * s]
         return HEAD_X + X, Y
-    f = ndimage.gaussian_filter(holes[0].astype(float), 1.0)
-    ring = max(contourpy.contour_generator(z=f).lines(0.5), key=len)
-    opening = Polygon([part(x, y) for x, y in ring]).buffer(0).simplify(0.05)
+    # squared up: the opening's long straight sides turned to run across the opener (along y), the smallest turn
+    #   from the scan's angle (Amir, 2026-12-09: "why is it rotated? just because it was this way on the scanner?")
+    R = np.asarray(Polygon([part(x, y) for x, y in ring]).minimum_rotated_rectangle.exterior.coords)
+    e = max((R[i + 1] - R[i] for i in range(2)), key=lambda d: np.hypot(*d))
+    a = (np.pi / 2 - np.arctan2(e[1], e[0]) + np.pi / 2) % np.pi - np.pi / 2
+    insert_scan.turn = np.degrees(a)
+    M = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) @ M
+    opening = Polygon([part(x, y) for x, y in ring]).buffer(0)
     def hole_centre(m):                                   # flat side: the hole is a clean white disc; circle fit to its edge
         ey, ex = np.nonzero(m & ~ndimage.binary_erosion(m))
         A = np.c_[2 * ex, 2 * ey, np.ones(len(ex))]
