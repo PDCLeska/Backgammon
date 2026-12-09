@@ -245,6 +245,8 @@ INSERT_SCAN = os.path.join(ROOT, "art", "insert_scan_back.jpg")   # Amir's flatb
                                    #   side on the glass (2026-12-09: no countersink shine; the first scan, face down, is
                                    #   art/insert_scan.jpg)
 INSERT_SCAN_BOX = (0, 1000, 600, None)   # rows, columns (y0, x0, y1, x1) of the scan that hold the insert
+SCREW_D, PILOT_D = 2.0, 1.5   # Amir, 2026-12-09: the kit's wood screws are 2 mm; pilot 1.5 in walnut (hardwood:
+                               #   ~75% of the screw), drilled by hand on the screw_marks
 OPENING_SMOOTH = 1.0   # mm: the traced opening smoothed this much (pixel steps out)
 INSERT_SCAN_TURN = 302.5   # deg: the opening traced here, mirrored and turned by this, lies on the first scan's (fit to
                            #   0.5 deg), so the lip ends up where it was: toward the handle
@@ -335,9 +337,9 @@ def insert_overlay(path):
     line(opening, color="red", lw=1, label="opening (traced)")
     line(recess(), color="orange", lw=1, ls="--", label=f"recess (+{RECESS_OFF:g})")
     for p in scr:
-        line(Point(p).buffer(1.0, 32), color="cyan", lw=1.2)
+        line(Point(p).buffer(PILOT_D / 2, 32), color="cyan", lw=1.2)
         ax.plot(*bk(*p), "c+", ms=8)
-    ax.plot([], [], color="cyan", label="screw pilot 2")
+    ax.plot([], [], color="cyan", label=f"screw pilot {PILOT_D:g}")
     ax.set_xlim(cx - r * 1.25, cx + r * 1.25); ax.set_ylim(cy + r * 1.25, cy - r * 1.25); ax.axis("off")
     d = np.hypot(*np.subtract(*scr))
     ax.set_title(f"Insert scan + what gets cut: screws {d:.1f} apart, opening "
@@ -382,8 +384,8 @@ def check():
           f"{left:.1f}  {'OK' if rim >= 5 and left >= 5 else 'NO'}")
     ok &= rim >= 5 and left >= 5
     sc = max(Point(p).distance(insert_pocket().exterior) for p in screws())
-    print(f"  screws {np.hypot(*np.subtract(*scr)):.1f} apart (scan), {min(Point(p).distance(recess()) for p in scr) - 1:.1f} of "
-          f"wood from a 2 mm pilot to the recess; screw 10 long in {T - INSERT_T:.1f} of wood  "
+    print(f"  screws {np.hypot(*np.subtract(*scr)):.1f} apart (scan), {min(Point(p).distance(recess()) for p in scr) - PILOT_D / 2:.1f} of "
+          f"wood from a {PILOT_D:g} mm pilot to the recess; screw 10 long in {T - INSERT_T:.1f} of wood  "
           f"{'OK' if T - INSERT_T > 11 else 'NO'}")
     ok &= T - INSERT_T > 11
     # face: inside the outline with room, the 1 mm end mill reaches
@@ -430,7 +432,7 @@ def export():
                     ring(i, layer)
         doc.saveas(os.path.join(out, name_))
     blank = box(0, 0, *BLANK)
-    marks = unary_union([Point(p).buffer(0.75, 16) for p in screws()])
+    marks = unary_union([Point(p).buffer(PILOT_D / 2, 16) for p in screws()])
     dxf("opener_wood_1_back.dxf", [("blank", blank), ("insert", to_setup(insert_pocket(), True)),
                                    ("recess", to_setup(recess(), True)), ("screw_marks", to_setup(marks, True)),
                                    ("chamfer", to_setup(outline(), True))])
@@ -549,7 +551,7 @@ def pair_setup(g, back):
 def pair_layers():
     both = lambda f: unary_union([pair_place(f(i), i) for i in (0, 1)])
     fills = lambda i: fill() if i == 0 else fill2()
-    marks = lambda i: unary_union([Point(p).buffer(0.75, 16) for p in screws()])
+    marks = lambda i: unary_union([Point(p).buffer(PILOT_D / 2, 16) for p in screws()])
     ol = both(lambda i: outline())
     back = [("insert", both(lambda i: insert_pocket())), ("recess", both(lambda i: recess())),
             ("screw_marks", both(marks)), ("magnets", pair_place(magnets(), 1)), ("chamfer", ol), ("pins", pins())]
